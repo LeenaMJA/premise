@@ -1,18 +1,42 @@
 # Premise
 
-**[Open Premise on your phone or computer](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
+**[Join a discussion](https://premise.chippersundae2.chatgpt.site/)** · **[Open Premise on your phone or computer](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
 
 Suppose an algorithm could decide every rent aid application perfectly. Would people still deserve the right to a hearing? Premise lets you test which conclusions depend on accuracy, which rest on dignity, and where an objection changes the result. You supply the reasoning. A deterministic graph follows the arguments you draw.
 
 [![Two independent reasons for human review in the Premise editor](docs/preview.png)](https://leenamja.github.io/premise/)
 
-## Open and share
+## Discuss a statement together
 
-The public site works without signing in or installing anything. Tap **Share** in the navigation menu to send the website link. Your saved maps stay in this browser. **List** is the starting view on phones. Go to **Map** for the graph.
+Open [AI and justice](https://premise.chippersundae2.chatgpt.site/#room/appeals), [memory and consent](https://premise.chippersundae2.chatgpt.site/#room/archive) or [housing and power](https://premise.chippersundae2.chatgpt.site/#room/housing). The **Example** voices are fictional, excluded from counts and available to reply to. The spectrum counts each participating browser’s current position. It makes no judgment about truth.
+
+[![Connected examples about a hearing for people denied aid](docs/discussion.png)](https://premise.chippersundae2.chatgpt.site/#room/appeals)
+
+### A one-minute discussion with a friend
+
+1. Choose **Start a room** and write a statement, such as “Decisions about public aid should always be appealable to a person.” Use **Copy link** to invite a second person or open it in another browser profile.
+2. Choose **Add a point**, enter a nickname and position, and write why a second review might fix mistakes. Your point appears in both windows within a few seconds.
+3. Have the other participant choose the point, tap **Reply → Challenge**, and explain the potential delay to pending applications.
+4. Pick the challenge and select **Bridge**. Connect the first point and explain a possible compromise. Both lines lead to the same new point.
+5. Change your position with the spectrum. The position on each existing point records what you thought when you wrote it. **Different position** cycles through points from other participants who wrote from a different position, falling back to marked examples when needed. **List** supports filtering by position, connection or author.
+
+Each new point responds to the room, to one earlier point through **Build on**, **Challenge** or **Question**, or to two earlier points through **Bridge**. This keeps the graph acyclic. On the map, drag to pan, pinch to zoom or use the arrow keys, plus, minus and zero. Select a node to see its full text, parents and replies. Use **List** for a keyboard-accessible chronological view, newest first.
+
+### Visibility, ownership and limits
+
+- Open rooms are public. A custom room has an unlisted random 128-bit link. Anyone who gets the link can join and forward it. Avoid personal or sensitive information.
+- The service stores room statements, posts, connections, display names, positions, moderation state and browser credential digests. Names are unverified. The room origin keeps a random key under `premise.rooms.key.v1` and remembers up to 12 recent unlisted rooms. A different browser or clearing site data loses author and host controls. There is no account recovery.
+- An author can remove their point. The creator of an unlisted room can also remove points, close the room to new contributions and reopen it. Closing leaves the discussion readable. Reporting hides a point for the reporter. After reports from three distinct browser keys, the service removes its text. Replies stay attached to a placeholder. Changing browser keys can circumvent these basic checks, so counts and reports should be treated as informal.
+- The server validates post length, references, permissions and position. Each room supports 400 participant keys and 180 participant posts including removed points. Posts from the same participant have a two-second cooldown. Fixed-window write limits use a hashed network address when available or a browser digest otherwise. Expired counters are pruned on subsequent writes.
+- The shared service and the private editor are separate origins. Discussion connections capture what people wrote. They never assign truth values or change the private editor’s propagation rules.
+
+## Open and share private maps
+
+The private editor works without signing in or installing anything. Tap **Share** in the navigation menu to send the website link. Your saved maps stay in this browser. **List** is the starting view on phones. Go to **Map** for the graph.
 
 ### Run locally or offline
 
-Open [docs/index.html](docs/index.html) in a browser for an offline copy. The HTML file includes the artwork, fonts, styles and scripts. The public, local server and offline versions have **separate browser storage**.
+Open [docs/index.html](docs/index.html) in a browser for an offline copy. The HTML file includes the artwork, fonts, styles and scripts. The hosted editor, local server and offline versions have **separate browser storage**.
 
 For a local server, first follow the build steps below or use the prebuilt ZIP. Run `npm start` and open the [local home page](http://127.0.0.1:5173/). On a Mac you can double-click [Start Premise.command](Start%20Premise.command) after building or extracting the ZIP. Keep that Terminal window open and press Ctrl+C to stop the server.
 
@@ -43,6 +67,12 @@ Stop the prebuilt server before using the same port for development. Open [http:
 - `npm run typecheck` checks the app and tests in strict mode.
 - `npm run build` runs the type check and bundles the single HTML file with esbuild.
 - `npm run pages` also writes the same build to `docs/index.html`. GitHub Pages serves the committed `docs/` directory on the main branch. The static preview image and QR code live beside it.
+
+### Run the discussion server
+
+Use Node.js 24 LTS and run `npm ci` once, then `npm run rooms`. Open [the local lobby](http://127.0.0.1:5198/). This separate loopback preview stores data in the ignored `.rooms.sqlite` file and applies the SQL migrations under `drizzle/`. Restart the command after editing. Two isolated browser profiles can test distinct participants. The shared online service uses its own database. The editor’s discussion links point to the public rooms even in offline builds.
+
+`npm run build:rooms` checks TypeScript and builds a standalone Worker in `dist/server/index.js` with the HTML bundled into the response. The hosted Worker uses a D1 binding named `DB`. The database schema and journal are committed under `drizzle/`. The public repository contains both applications. GitHub Pages serves the editor while the discussion room service has its own release.
 
 ## Find your way around
 
@@ -129,11 +159,11 @@ Only **Supported** claims pass onward. This conservative choice prevents later r
 
 Cycles, including self-links and cycles through inactive objections, are rejected at edit and import time. An error names the loop in arrow order and leaves the previous map intact. To try it, create an objection targeting Claim 1 with Claim 3 as input. The existing Claim 1 → Claim 3 dependency would close the loop. Remove the cyclic input or change the target.
 
-## Data and privacy
+## Private editor data and privacy
 
 The browser stores the map library and its active project under `premise.library.v2` in localStorage. The theme uses `premise.theme`. On first use without a library, the app reads a previous `premise.map.v1` save if present. It leaves that original value in place. Derived statuses are always rebuilt. History holds up to 50 map edits in memory. Switching projects or reloading clears undo, redo, draft previews, the comparison and the viewport. Saving, renaming or deleting a scenario is separate from map undo.
 
-This is a single-user app. It has no account, remote database, synchronization, analytics or AI service. Local storage is specific to a browser profile and origin. Use one editing tab. If a save detects a newer library from another tab, it leaves that library intact and warns you to export your local work before reloading. Moving a local HTML file, switching to localhost, changing ports or clearing site data may make work unavailable. Storage quotas vary. If loading fails, the app preserves the unreadable data and offers a session-only example. If saving fails, export before closing.
+The map editor is single-user. It has no account, remote database, synchronization, analytics or AI service. Local storage is specific to a browser profile and origin. Use one editing tab. If a save detects a newer library from another tab, it leaves that library intact and warns you to export your local work before reloading. Moving a local HTML file, switching to localhost, changing ports or clearing site data may make work unavailable. Storage quotas vary. If loading fails, the app preserves the unreadable data and offers a session-only example. If saving fails, export before closing.
 
 ### Export and import
 
@@ -163,6 +193,10 @@ Each statement can have an optional `icon` from [the icon list](src/iconNames.ts
 Files are limited to 16 MiB, 150 statements and 300 arguments. IDs are unique across both arrays, begin with a letter or digit and contain up to 64 ASCII letters, digits, underscores or hyphens. Positions are finite and within ±50,000. Titles, statements and argument labels must be nonblank and at most 80, 240 and 60 characters respectively. Statements and arguments can also have optional `note` (up to 2,400 characters) and `source` (up to 800 characters, HTTP or HTTPS without credentials). The map validator rejects unknown fields, invalid decisions or kinds, missing references, repeated or empty inputs, non-claim targets, cycles and duplicate arguments with the same type, target and input set. The displayed P, C and A numbers follow array order. References use stable IDs.
 
 ## Architecture and tradeoffs
+
+The discussion client in `src/forum-app.tsx` and `src/room-client.ts` polls every 4.5 seconds while visible. Unchanged revisions return no body. `src/ConversationGraph.tsx` lays out the discussion and its SVG links. `server/rooms.ts` validates commands and authorizes actions against the stored state. `server/api.ts` bounds requests and handles browser credentials. `server/worker.ts` and `server/local.ts` use the same SQL operations against D1 and SQLite respectively.
+
+Each room lives in one versioned row. Compare-and-set writes retry concurrent edits with fresh permission and parent checks. Retrying a post with the same ID and contents is idempotent. This favors small groups and straightforward consistency. Every accepted change rewrites that room and the next poll fetches a full snapshot, so the room limits matter. The protocol does not support instant presence, verified identities or private messaging.
 
 | File | Responsibility |
 | --- | --- |

@@ -12,7 +12,9 @@
     "test": "node --test tests/*.test.ts tests/*.test.mjs",
     "build": "npm run typecheck && node build.mjs",
     "pages": "npm run typecheck && node build.mjs --pages",
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "build:rooms": "npm run typecheck && node worker.mjs",
+    "rooms": "npm run build:rooms && node server/local.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, ArrowUpFromLine, ChevronDown, LockKeyhole, Menu, Moon, Plus, Share2, Sun, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ArrowUpFromLine, ChevronDown, LockKeyhole, Menu, MessagesSquare, Moon, Plus, Share2, Sun, X } from 'lucide-react'
 import { Brand } from './Brand.tsx'
 import { Campus } from './Campus.tsx'
 import { Illustration, exampleScene } from './Illustration.tsx'
@@ -10,6 +10,7 @@ import { appeals } from './appeals.ts'
 import { featuredDebates, type Example } from './examples.ts'
 import { evaluate, type Decision } from './model.ts'
 import { readProjectFile, type Project } from './library.ts'
+import { discussionURL } from './discussion-link.ts'
 import './home.css'
 
 export type Launch = {type:'example'} & Pick<Example,'map'|'scenarios'> |
@@ -85,6 +86,12 @@ function Questions({start}:{start:Start}) {
       <button className="text-link" onClick={()=>start({type:'new'})}>Create a map <ArrowRight size={18}/></button>
     </div>
     <div>
+      <details>
+        <summary>Who can see my discussion points?<Plus/></summary>
+        <p>Anyone can read an open discussion. You can also start an unlisted room and send the link to your group. Anyone with that link can join. Write under a nickname and keep personal details out of shared points.</p>
+        <p>Private maps stay in your browser. Opening a discussion never sends your map or notes.</p>
+        <a className="text-link" href={discussionURL}>Explore discussion rooms <ArrowRight size={17}/></a>
+      </details>
       <details>
         <summary>What goes on a map?<Plus/></summary>
         <p>A <b>premise</b> is a starting assumption. A <b>claim</b> is a conclusion. An <b>argument</b> connects one or more assumptions or claims to the conclusion they support or challenge.</p>
@@ -185,10 +192,10 @@ export function Home({start,dark,toggleTheme}:{start:Start,dark:boolean,toggleTh
               <h1>Change a premise.<br/>See what <em>holds.<svg viewBox="0 0 197 16" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M2 10Q85 -5 193 6Q198 6 193 9Q88 3 5 15Q-1 15 2 10Z" fill="currentColor"/>
               </svg></em></h1>
-              <p>Build a visual argument map. Change one assumption and see which conclusions still have support.</p>
+              <p>Discuss a question with others, or build a private map and see which conclusions survive a change of premise.</p>
               <div className="hero-actions">
-                <button className="site-primary" onClick={()=>start({type:'new'})}><Plus size={21}/>Create a map</button>
-                <a href="#examples">Explore examples<ArrowRight size={19}/></a>
+                <a className="site-primary" href={discussionURL}><MessagesSquare size={19}/>Join a discussion</a>
+                <button className="make-map" onClick={()=>start({type:'new'})}><Plus size={18}/>Create a map</button>
               </div>
             </div>
             <TryMap start={start}/>
@@ -197,16 +204,18 @@ export function Home({start,dark,toggleTheme}:{start:Start,dark:boolean,toggleTh
         </div>
         <section id="examples" className="site-frame site-section" aria-labelledby="example-title">
           <h2 id="example-title">Start with a debate</h2>
-          <p>Explore a fictional policy dilemma. Open a case to challenge its assumptions and compare three scenarios.</p>
+          <p>Open a private copy to compare three scenarios, or join the public discussion to connect your ideas with others.</p>
           <div className="debates">
-            {featuredDebates.map(sample=><button key={sample.id} onClick={()=>start({type:'example',...sample})}>
+            {featuredDebates.map(sample=><article key={sample.id}><button onClick={()=>start({type:'example',...sample})}>
               <span className="scene-cover"><Illustration scene={exampleScene(sample.id)}/></span>
               <span className="example-copy">
                 <strong>{sample.map.title}</strong>
                 <span>{sample.description}</span>
                 <b>Open map <ArrowUpRight size={17}/></b>
               </span>
-            </button>)}
+            </button>
+            <a href={discussionURL+'#room/'+sample.id} className="discuss-topic" aria-label={'Discuss '+sample.map.title}><MessagesSquare size={17}/>Discuss with others<ArrowUpRight size={16}/></a>
+            </article>)}
           </div>
         </section>
         <div className="site-frame"><Questions start={start}/></div>

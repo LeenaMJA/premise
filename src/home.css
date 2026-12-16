@@ -206,3 +206,16 @@
   .site-header .workspace-link span span { display:none }
   .site-header .workspace-link { text-transform:capitalize }
 }
+.site .hero-actions .site-primary { color:white; white-space:nowrap }
+.hero-actions .make-map { gap:6px; font-weight:640; white-space:nowrap }
+.make-map:hover { color:var(--accent) }
+.debates article { border:1px solid var(--edge); border-radius:23px; display:flex; flex-direction:column; box-shadow:var(--surface); background:var(--paper) }
+.debates article:focus-within,.debates article:hover { border-color:var(--halo); box-shadow:var(--float-shadow) }
+.debates article button { border:0; border-radius:22px 22px 0 0; flex:1; box-shadow:none }
+.site .discuss-topic { color:var(--accent); font-weight:620; font-size:15px; border-top:1px solid var(--border); padding:16px clamp(19px,1.8vw,28px); border-radius:0 0 22px 22px }
+.discuss-topic svg:last-child { margin-left:auto }
+.discuss-topic:hover { background:var(--tint) }
+@media(max-width:400px) {
+ .hero-actions .make-map { font-size:13px; gap:3px }
+ .hero-actions .site-primary { padding-inline:12px; gap:6px }
+}

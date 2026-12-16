@@ -1,6 +1,6 @@
 import { Activity, useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AlertCircle, ArrowDownToLine, ArrowUpFromLine, House, BookOpen, HardDrive, CircleHelp, FilePlus2, GitFork, Lightbulb, List, Workflow, PanelRightOpen, Pencil, Plus, Redo2, Target, Undo2, X, FolderOpen, SlidersHorizontal, Files, FileJson, FileText, Package, Search, Moon, Sun, LibraryBig } from 'lucide-react'
+import { AlertCircle, ArrowDownToLine, ArrowUpFromLine, House, MessagesSquare, BookOpen, HardDrive, CircleHelp, FilePlus2, GitFork, Lightbulb, List, Workflow, PanelRightOpen, Pencil, Plus, Redo2, Target, Undo2, X, FolderOpen, SlidersHorizontal, Files, FileJson, FileText, Package, Search, Moon, Sun, LibraryBig } from 'lucide-react'
 import { LIMITS, type ArgumentMap, type Decision, type Point } from './model.ts'
 import { EditorContext, inspect, type Modal, type Panel, type Trace } from './editor.ts'
 import { compareMaps } from './changes.ts'
@@ -22,6 +22,7 @@ import './canvas.css'
 import './panels.css'
 import { Brand } from './Brand.tsx'
 import { appeals } from './appeals.ts'
+import { discussionURL } from './discussion-link.ts'
 import { Home, type Launch } from './Home.tsx'
 
 type Entry = Edit & { before: ArgumentMap }
@@ -320,6 +321,7 @@ function Workspace({library,store,saved,warning,warn,dark,toggleTheme,launch,con
           <Menu className="title-btn" label={map.title + ', map options'} button={<span>{map.title}</span>}>
             <button onClick={()=>{location.hash='home'}}><House/>Back to home</button>
             <button onClick={()=>show('library')}><Files/>Map library</button>
+            <button onClick={()=>window.open(discussionURL,'_blank','noopener,noreferrer')}><MessagesSquare/>Discussion rooms</button>
             <button onClick={()=>show('examples')}><LibraryBig/>Example maps</button>
             <button onClick={() => open({ type: 'new' })}><FilePlus2/>New map</button>
             <button onClick={() => open({ type: 'rename' })}><Pencil/>Rename map</button>

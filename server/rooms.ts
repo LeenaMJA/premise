@@ -1,0 +1,227 @@
+import { featuredRooms, type Command, type Post, type Room } from '../src/forum.ts'
+
+// A room is changed in one atomic write. A write with expected=0 must only
+// insert. Otherwise update where revision=expected and advance it by one.
+export interface RoomStore {
+  read(id: string): Promise<{ revision: number, body: string } | null>
+  write(id: string, expected: number, body: string): Promise<boolean>
+}
+
+export class RoomError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'RoomError'
+    this.status = status
+  }
+}
+
+// The actor is a server-side credential digest. Only random, room-specific
+// author IDs are public. Ignore the client when determining authorship.
+type Member = { actor: string, author: string, name: string, stance: number }
+type Contribution = Omit<Post, 'name' | 'mine' | 'starter'> & { reports: string[] }
+type State = {
+  prompt: string
+  owner: string | null
+  locked: boolean
+  members: Member[]
+  examples: Post[]
+  posts: Contribution[]
+}
+type Edit = Exclude<Command, { action: 'read' } | { action: 'create' }>
+
+const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+const postLimit = 180
+const memberLimit = 400
+const cooldown = 2000
+
+function check(value: unknown, message: string, status = 400): asserts value {
+  if (!value) throw new RoomError(status, message)
+}
+
+function fields(command: Command, ...keys: string[]) {
+  check(Object.keys(command).every(key => key === 'action' || keys.includes(key)), 'Unexpected field in this request.')
+}
+
+function text(value: string, label: string, limit: number, min = 1, multiline = false) {
+  check(typeof value === 'string', `Enter ${label}.`)
+  const result = value.trim()
+  check(result.length >= min && result.length <= limit && /[^\s\p{Cf}]/u.test(result),
+    `Enter ${label} between ${min} and ${limit} characters long.`)
+  const line = multiline ? result.replace(/[\t\r\n\p{Zl}\p{Zp}]/gu, '') : result
+  check(!/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(line), 'Remove invisible control characters and try again.')
+  return result
+}
+
+function checkId(value: string) {
+  check(typeof value === 'string' && idPattern.test(value), 'This link has an invalid ID.')
+}
+
+// Reconstruct inputs from the narrow public contract before any storage calls.
+function validate(command: Command): Command {
+  check(command && typeof command === 'object' && !Array.isArray(command), 'Send a discussion request.')
+  if (command.action === 'create') {
+    fields(command, 'prompt')
+    return { action:'create', prompt:text(command.prompt, 'a question', 180, 8) }
+  }
+  checkId(command.id)
+  switch (command.action) {
+    case 'read':
+      fields(command, 'id')
+      return command
+    case 'lock':
+      fields(command, 'id', 'locked')
+      check(typeof command.locked === 'boolean', 'Choose whether to close or reopen the room.')
+      return command
+    case 'remove':
+    case 'report':
+      fields(command, 'id', 'postId')
+      checkId(command.postId)
+      return command
+    case 'stance':
+    case 'post': {
+      const name = text(command.name, 'a display name', 24)
+      check(Number.isInteger(command.stance) && command.stance >= -2 && command.stance <= 2, 'Choose a position on the spectrum.')
+      if (command.action === 'stance') {
+        fields(command, 'id', 'name', 'stance')
+        return { ...command, name }
+      }
+      fields(command, 'id', 'name', 'stance', 'postId', 'kind', 'text', 'parents')
+      const { kind, postId, parents } = command
+      check(typeof postId === 'string' && uuidPattern.test(postId), 'This point needs a new ID. Try posting again.')
+      check(['point','agree','challenge','question','bridge'].includes(kind), 'Choose a connection type.')
+      const required = kind === 'point' ? 0 : kind === 'bridge' ? 2 : 1
+      check(Array.isArray(parents) && parents.length === required && new Set(parents).size === required,
+        required === 2 ? 'Choose two different points to connect.' :
+          required ? 'Choose one point to reply to.' : 'Start a new point without a reply target.')
+      for (const id of parents) checkId(id)
+      return { ...command, name, text:text(command.text, 'a point', 600, 1, true), parents:[...parents] }
+    }
+    default: throw new RoomError(400, 'Unknown discussion action.')
+  }
+}
+
+function initial(id: string): State {
+  const featured = featuredRooms.find(item => item.id === id)
+  check(featured, 'Room not found. Check the invitation link.', 404)
+  // Pin examples on the first contribution so later edits to the homepage
+  // never orphan an existing reply.
+  return { prompt:featured.prompt, owner:null, locked:false, members:[], examples:featured.posts, posts:[] }
+}
+
+function visible(post: Contribution, actor: string): boolean {
+  return !post.removed && !post.reports.includes(actor)
+}
+
+function present(id: string, revision: number, state: State, actor: string): Room {
+  const members = state.members.map(m => ({ author:m.author, name:m.name, stance:m.stance, mine:m.actor === actor }))
+  const authors = new Map(members.map(m => [m.author, m]))
+  const posts = state.posts.map((p): Post => {
+    const author = authors.get(p.author)!
+    const structure = { id:p.id, created:p.created, kind:p.kind, parents:p.parents, starter:false }
+    if (!visible(p, actor)) {
+      return { ...structure, removed:true, name:'', author:'', text:'', stance:0, mine:false }
+    }
+    return {
+      ...structure, removed:false, text:p.text, stance:p.stance, name:author.name,
+      author:p.author, mine:author.mine,
+    }
+  })
+  return {
+    id, revision, prompt:state.prompt, host:actor === state.owner, locked:state.locked, members,
+    posts:[...state.examples, ...posts],
+  }
+}
+
+// Returns false for no-ops, including retries of already accepted requests.
+function change(state: State, actor: string, command: Edit, now: number): boolean {
+  const host = actor === state.owner
+  if (command.action === 'lock') {
+    check(host, 'Only the room host can close or reopen this discussion.', 403)
+    if (state.locked === command.locked) return false
+    state.locked = command.locked
+    return true
+  }
+  const member = state.members.find(m => m.actor === actor)
+  if (command.action !== 'post' && command.action !== 'stance') {
+    const post = state.posts.find(p => p.id === command.postId)
+    check(post, 'This point is unavailable.', 404)
+    const own = post.author === member?.author
+    if (command.action === 'remove') {
+      check(own || host, 'Only the author or host can remove this point.', 403)
+      if (post.removed) return false
+    } else {
+      check(!own, 'You can remove your own point instead.')
+      if (!visible(post, actor)) return false
+      post.reports.push(actor)
+      if (post.reports.length < 3) return true
+    }
+    // Erase the words, keep the edges. Replies always have a parent node.
+    post.removed = true
+    post.reports = []
+    post.text = ''
+    return true
+  }
+  if (command.action === 'post') {
+    const same = state.posts.find(p => p.id === command.postId)
+    if (same) {
+      check(same.author === member?.author && same.text === command.text && same.kind === command.kind &&
+        same.stance === command.stance && same.parents.every((id, i) => command.parents[i] === id),
+        'That point ID is already in use. Start a new point.', 409)
+      return false
+    }
+  }
+  check(!state.locked, 'The host has closed this discussion. You can still read it.', 423)
+  if (command.action === 'post') {
+    check(state.posts.length < postLimit, `This room has reached ${postLimit} points. Start a new discussion.`, 409)
+    check(!state.examples.some(e => e.id === command.postId), 'This ID is already in use.', 409)
+    for (const parent of command.parents) {
+      check(state.examples.some(e => e.id === parent) || state.posts.some(p => p.id === parent && visible(p, actor)),
+        'A point you selected is no longer available. Choose another point.', 409)
+    }
+    const previous = member && state.posts.findLast(p => p.author === member.author)
+    check(!previous || now - previous.created >= cooldown, 'Wait two seconds between posts and try again.', 429)
+  }
+  if (!member) check(state.members.length < memberLimit, `This discussion has reached ${memberLimit} participants.`, 409)
+  const { name, stance } = command
+  if (command.action === 'stance' && member?.name === name && member.stance === stance) return false
+  const participant = member ?? { actor, author:crypto.randomUUID(), name, stance }
+  if (!member) state.members.push(participant)
+  participant.name = name
+  participant.stance = stance
+  if (command.action === 'post') {
+    const { postId, kind, parents, text } = command
+    state.posts.push({
+      id:postId, author:participant.author, text, parents, kind, stance, created:now, reports:[], removed:false,
+    })
+  }
+  return true
+}
+
+function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+}
+
+export async function execute(store: RoomStore, actor: string, raw: Command, now = Date.now()): Promise<Room> {
+  const command = validate(raw)
+  check(typeof actor === 'string' && (actor.length || command.action === 'read'), 'Refresh to join this room.', 401)
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if (command.action === 'create') {
+      const id = newId()
+      const room: State = { prompt:command.prompt, owner:actor, locked:false, members:[], examples:[], posts:[] }
+      if (await store.write(id, 0, JSON.stringify(room))) return present(id, 1, room, actor)
+      continue
+    }
+    const { id } = command
+    const row = await store.read(id)
+    const room: State = row ? JSON.parse(row.body) : initial(id)
+    const revision = row?.revision ?? 0
+    if (command.action === 'read' || !change(room, actor, command, now)) return present(id, revision, room, actor)
+    if (await store.write(id, revision, JSON.stringify(room))) return present(id, revision + 1, room, actor)
+    // Another writer got here first. Re-read and check every precondition,
+    // including ownership, the lock and target visibility, against that state.
+  }
+  throw new RoomError(409, 'The discussion changed while saving. Please try again.')
+}
