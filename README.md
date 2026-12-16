@@ -1,36 +1,40 @@
 # Premise
 
-**[Join a discussion](https://premise.chippersundae2.chatgpt.site/)** · **[Open Premise on your phone or computer](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
+**[Join a discussion](https://premise.chippersundae2.chatgpt.site/)** · **[Open the private editor](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
 
-Suppose an algorithm could decide every rent aid application perfectly. Would people still deserve the right to a hearing? Premise lets you test which conclusions depend on accuracy, which rest on dignity, and where an objection changes the result. You supply the reasoning. A deterministic graph follows the arguments you draw.
+Suppose an algorithm could decide every rent aid application perfectly. Would you still want a human hearing? In **Discussion rooms**, pick a place on the spectrum, watch others change their minds and select a person to read what they wrote. In **Private maps**, test which conclusions depend on accuracy, which rest on dignity and what happens when you reject a premise. Neither tool decides who is right.
 
-[![Two independent reasons for human review in the Premise editor](docs/preview.png)](https://leenamja.github.io/premise/)
+[![Five fictional speakers in the AI and justice room](docs/discussion.png)](https://premise.chippersundae2.chatgpt.site/#room/appeals)
 
 ## Discuss a statement together
 
-Open [AI and justice](https://premise.chippersundae2.chatgpt.site/#room/appeals), [memory and consent](https://premise.chippersundae2.chatgpt.site/#room/archive) or [housing and power](https://premise.chippersundae2.chatgpt.site/#room/housing). The **Example** voices are fictional, excluded from counts and available to reply to. The spectrum counts each participating browser’s current position. It makes no judgment about truth.
+Open [AI and justice](https://premise.chippersundae2.chatgpt.site/#room/appeals), [memory and consent](https://premise.chippersundae2.chatgpt.site/#room/archive) or [housing and power](https://premise.chippersundae2.chatgpt.site/#room/housing). Rooms open on **Spectrum**. The five lanes run from Strongly disagree to Strongly agree. Each figure shows one participant’s last shared position, even after they leave. The illustration is assigned from a random room-specific ID. It makes no inference about a person’s identity or appearance.
 
-[![Connected examples about a hearing for people denied aid](docs/discussion.png)](https://premise.chippersundae2.chatgpt.site/#room/appeals)
+**Try it solo.** On the [discussion homepage](https://premise.chippersundae2.chatgpt.site/), choose **Watch them move**, then select Jay. Compare his original concern about delays with what he wrote after Noor’s question. The example speakers are fictional. In an empty featured room, they leave the spectrum when the first person joins. Their labeled example points remain available in Map and List and never count as participants or votes.
 
-### A one-minute discussion with a friend
+### A 60-second discussion with a friend
 
-1. Choose **Start a room** and write a statement, such as “Decisions about public aid should always be appealable to a person.” Use **Copy link** to invite a second person or open it in another browser profile.
-2. Choose **Add a point**, enter a nickname and position, and write why a second review might fix mistakes. Your point appears in both windows within a few seconds.
-3. Have the other participant choose the point, tap **Reply → Challenge**, and explain the potential delay to pending applications.
-4. Pick the challenge and select **Bridge**. Connect the first point and explain a possible compromise. Both lines lead to the same new point.
-5. Change your position with the spectrum. The position on each existing point records what you thought when you wrote it. **Different position** cycles through points from other participants who wrote from a different position, falling back to marked examples when needed. **List** supports filtering by position, connection or author.
+1. Choose **Start a room** and write “People denied public aid should always be able to appeal to a person.” Use **Copy link** to invite a friend or open it in a second browser profile.
+2. Choose **Add a point**, enter a nickname, pick **Agree** and explain how a review could catch a mistake. The other window updates within a few seconds.
+3. Have your friend select your figure, choose **Reply** and **Challenge**, take **Disagree** and explain why a delay could hurt someone awaiting help.
+4. Ask your friend to tap **Unsure** below the figures and **Save position**. Watch them move in your window. Select them to compare their new position with **When written** on the challenge. Use **View on map** to see the connection.
+5. Return to **Spectrum** and select **Replay moves**. It plays up to five recent changes. **Back to live** ends the replay. A new live move also ends it. The **Position changes** list preserves the latest 40 changes across the room. Initial choices and nickname edits do not count as moves.
+
+Use Tab and Enter or Space to open a speaker, and Escape to close the panel. A speaker’s history shows their current position and visible arguments, newest first. Removed or hidden posts are omitted. **Different position** finds contributions written from another position, favoring real people over examples. In **List**, filter by position, connection or your own posts. With reduced motion enabled, positions update immediately without walking animations.
 
 Each new point responds to the room, to one earlier point through **Build on**, **Challenge** or **Question**, or to two earlier points through **Bridge**. This keeps the graph acyclic. On the map, drag to pan, pinch to zoom or use the arrow keys, plus, minus and zero. Select a node to see its full text, parents and replies. Use **List** for a keyboard-accessible chronological view, newest first.
 
 ### Visibility, ownership and limits
 
 - Open rooms are public. A custom room has an unlisted random 128-bit link. Anyone who gets the link can join and forward it. Avoid personal or sensitive information.
-- The service stores room statements, posts, connections, display names, positions, moderation state and browser credential digests. Names are unverified. The room origin keeps a random key under `premise.rooms.key.v1` and remembers up to 12 recent unlisted rooms. A different browser or clearing site data loses author and host controls. There is no account recovery.
+- The service stores room statements, posts, connections, current display names, positions, the latest 40 position changes with timestamps, moderation state and browser credential digests. Names are unverified. People with the same nickname have distinct profiles. Renaming updates attribution throughout the room. Removing a point leaves the shared position and movement history intact. The room origin keeps a random key under `premise.rooms.key.v1` and remembers up to 12 recent unlisted rooms. A different browser or clearing site data loses author and host controls. There is no account recovery.
 - An author can remove their point. The creator of an unlisted room can also remove points, close the room to new contributions and reopen it. Closing leaves the discussion readable. Reporting hides a point for the reporter. After reports from three distinct browser keys, the service removes its text. Replies stay attached to a placeholder. Changing browser keys can circumvent these basic checks, so counts and reports should be treated as informal.
 - The server validates post length, references, permissions and position. Each room supports 400 participant keys and 180 participant posts including removed points. Posts from the same participant have a two-second cooldown. Fixed-window write limits use a hashed network address when available or a browser digest otherwise. Expired counters are pruned on subsequent writes.
 - The shared service and the private editor are separate origins. Discussion connections capture what people wrote. They never assign truth values or change the private editor’s propagation rules.
 
 ## Open and share private maps
+
+[![Two independent reasons for human review in the Premise editor](docs/preview.png)](https://leenamja.github.io/premise/)
 
 The private editor works without signing in or installing anything. Tap **Share** in the navigation menu to send the website link. Your saved maps stay in this browser. **List** is the starting view on phones. Go to **Map** for the graph.
 
@@ -194,9 +198,11 @@ Files are limited to 16 MiB, 150 statements and 300 arguments. IDs are unique ac
 
 ## Architecture and tradeoffs
 
-The discussion client in `src/forum-app.tsx` and `src/room-client.ts` polls every 4.5 seconds while visible. Unchanged revisions return no body. `src/ConversationGraph.tsx` lays out the discussion and its SVG links. `server/rooms.ts` validates commands and authorizes actions against the stored state. `server/api.ts` bounds requests and handles browser credentials. `server/worker.ts` and `server/local.ts` use the same SQL operations against D1 and SQLite respectively.
+The discussion client in `src/forum-app.tsx` and `src/room-client.ts` polls every 2.2 seconds on Spectrum and every 4.5 seconds on Map and List while visible. Unchanged revisions return no body. `src/ConversationGraph.tsx` lays out the discussion and its SVG links. `server/rooms.ts` validates commands and authorizes actions against the stored state. `server/api.ts` bounds requests and handles browser credentials. `server/worker.ts` and `server/local.ts` use the same SQL operations against D1 and SQLite respectively.
 
-Each room lives in one versioned row. Compare-and-set writes retry concurrent edits with fresh permission and parent checks. Retrying a post with the same ID and contents is idempotent. This favors small groups and straightforward consistency. Every accepted change rewrites that room and the next poll fetches a full snapshot, so the room limits matter. The protocol does not support instant presence, verified identities or private messaging.
+`src/LiveSpectrum.tsx` keeps people mounted by author ID while their coordinates change. `src/Person.tsx` draws the figures in SVG. `src/positions.ts` arranges each lane into rows, groups different people’s moves for simultaneous playback and reconstructs earlier positions by reversing pending changes. A burst can animate up to five steps per person before catching up. Profiles always show the latest shared position, even during a replay. `tests/positions.test.ts` covers layout, replay and attribution. `tests/moves.test.ts` exercises storage, retries, redaction and concurrency.
+
+Each room lives in one versioned row. An optional movement array stores the author ID, old and new positions, revision and time in the same write as the position. Existing rooms start with an empty history and need no migration. Compare-and-set writes retry concurrent edits with fresh permission and parent checks. Retrying a post with the same ID and contents is idempotent. This favors small groups and straightforward consistency. Every accepted change rewrites that room and the next poll fetches a full snapshot, so the room limits matter. The protocol does not support instant presence, verified identities or private messaging.
 
 | File | Responsibility |
 | --- | --- |

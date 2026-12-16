@@ -1,4 +1,4 @@
-import {useEffect,useState,useRef,type ReactNode} from 'react'
+import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleHelp, Copy, Flag, GitMerge, Globe2, Link2,
@@ -7,13 +7,17 @@ import {
 } from 'lucide-react'
 import {Brand} from './Brand.tsx'
 import {Illustration,exampleScene} from './Illustration.tsx'
-import {Voices} from './Voices.tsx'
+import {Dialog} from './RoomDialog.tsx'
+import {LiveSpectrum,AuthorDialog,SpectrumPreview} from './LiveSpectrum.tsx'
+import {examplesFor} from './positions.ts'
+import {Person} from './Person.tsx'
 import {ConversationGraph} from './ConversationGraph.tsx'
 import {anotherView,kindNames,stanceNames,featuredRooms,type Post,type Room,type Command,type Kind} from './forum.ts'
 import {recent,remember,send,temporary} from './room-client.ts'
 import './styles.css'
 import './home.css'
 import './forum.css'
+import './live-spectrum.css'
 
 const icons={point:MessageCircle,agree:Plus,question:MessageCircleQuestion,challenge:Split,bridge:GitMerge}
 const hints={
@@ -30,20 +34,6 @@ const featured=(id:string)=>featuredRooms.find(r=>r.id===id)
 const count=(n:number,what:string)=>n+' '+what+(n===1?'':'s')
 const stats=(room:Room)=>count(room.members.length,'participant')+' · '+count(room.posts.filter(p=>!p.starter&&!p.removed).length,'point')
 const stamp=(p:Post)=>p.starter?'Example':new Date(p.created).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
-
-function Dialog({title,children,close,busy=false}:{title:string,children:ReactNode,close:()=>void,busy?:boolean}){
-  const el=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{
-    const d=el.current!
-    d.showModal()
-    return ()=>d.close()
-  },[])
-  return <dialog ref={el} className="room-modal" aria-labelledby="modal-title"
-    onCancel={e=>{e.preventDefault();if(!busy)close()}}>
-    <header><h2 id="modal-title">{title}</h2><button className="round" aria-label="Close" disabled={busy} onClick={close}><X/></button></header>
-    {children}
-  </dialog>
-}
 
 function NewRoom({close}:{close:()=>void}){
   const [prompt,setPrompt]=useState('')
@@ -88,10 +78,10 @@ function Lobby({create}:{create:()=>void}){
         <div>
           <div className="eyebrow"><MessagesSquare size={18}/> Discussion rooms</div>
           <h1>Where do you <em>stand?</em></h1>
-          <p>Pick a side or stay curious. Write a point, challenge an idea, or draw a connection between two people’s perspectives.</p>
+          <p>Take a position and watch people move as they change their minds. Select anyone on the spectrum to read their arguments.</p>
           <button className="rose-action" onClick={create}><Plus size={18}/>Start a room</button>
         </div>
-        <Voices/>
+        <SpectrumPreview/>
       </div>
     </section>
     <section className="forum-width lobby-grid">
@@ -195,7 +185,7 @@ function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,clos
           <small>{text.length} / 600</small>
         </label>
       </>}
-      <p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name and position are shared. Avoid personal information and discuss the idea respectfully.</p>
+      <p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name, position and position changes are shared. Avoid personal information and discuss the idea respectfully.</p>
       {error&&<p role="alert">{error}</p>}
       <button className="rose-action" disabled={busy||room.locked||!name.trim()||position===undefined||(!stanceOnly&&!text.trim())||(kind==='bridge'&&!second)}>
         {busy?'Saving…':room.locked?'Room closed':stanceOnly?'Save position':target?'Post reply':'Post point'} <Send size={16}/>
@@ -223,7 +213,10 @@ function Thread({id}:{id:string}) {
   const revision=useRef(-1)
   const [error,fail]=useState('')
   const [retry,setRetry]=useState(0)
-  const [list,setList]=useState(false)
+  const [view,setView]=useState<'spectrum'|'map'|'list'>('spectrum')
+  const list=view==='list'
+  const stage=view==='spectrum'
+  const [profile,selectAuthor]=useState<string>()
   const [selected,select]=useState<string|null>(null)
   const [composer,compose]=useState<Compose>()
   const [approval,confirm]=useState<Approval>()
@@ -257,10 +250,10 @@ function Thread({id}:{id:string}) {
       finally{running=false}
     }
     void poll()
-    const timer=setInterval(poll,4500)
+    const timer=setInterval(poll,stage?2200:4500)
     document.addEventListener('visibilitychange',poll)
     return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',poll)}
-  },[id,retry])
+  },[id,retry,stage])
 
   useEffect(()=>{
     if(room)document.title=short(room.prompt,74)+' · Premise'
@@ -269,7 +262,7 @@ function Thread({id}:{id:string}) {
     if(!selected || !panel.current)return
     panel.current.scrollTop=0
     if(matchMedia('(max-width:850px)').matches)panel.current.scrollIntoView({block:'nearest'})
-  },[selected])
+  },[selected,view])
   useEffect(()=>{
     if(!notice)return
     const timer=setTimeout(()=>announce(''),3500)
@@ -303,6 +296,16 @@ function Thread({id}:{id:string}) {
   if(!room)return <main className="waiting"><a href="#home"><ArrowLeft size={16}/> All rooms</a>{warning||<p role="status">Opening discussion…</p>}</main>
   const {posts,locked,host,prompt,members}=room
   const me=members.find(m=>m.mine)
+  const person=[...members,...examplesFor(posts)].find(m=>m.author===profile)
+  function onMap(post:Post) {
+    selectAuthor(undefined)
+    select(post.id)
+    setView('map')
+  }
+  function showAuthor(author:string){
+    people(false)
+    selectAuthor(author)
+  }
   const chosen=posts.find(p=>p.id===selected)
   const replies=chosen?posts.filter(p=>p.parents.includes(chosen.id)):[]
   const parents=chosen?posts.filter(p=>chosen.parents.includes(p.id)):[]
@@ -312,6 +315,7 @@ function Thread({id}:{id:string}) {
   function explore(){
     if(!alternative)return
     filterBy('')
+    if(stage){showAuthor(alternative.author);select(alternative.id);return}
     inspect(alternative.id)
     if(list)requestAnimationFrame(()=>document.getElementById('point-'+alternative.id)?.scrollIntoView({block:'nearest'}))
   }
@@ -340,24 +344,26 @@ function Thread({id}:{id:string}) {
         </div>
       </div>
       <h1 dir="auto">{prompt}</h1>
-      <div className="stance-row">
+      {!stage&&<div className="stance-row">
         <div><strong>{me?'Your position':'Where do you stand?'}</strong>
           <small>{locked?'Room closed':me?stanceNames[me.stance+2]+' · Change anytime':'Choose to join the spectrum'}</small>
         </div>
         <Spectrum value={me?.stance} room={room} onChoose={position=>compose({onlyStance:true,position})}/>
-      </div>
+      </div>}
     </div>
     {warning}
     <div className="room-tools">
       <div role="group" aria-label="Discussion view" className="room-views">
-        <button aria-pressed={!list} onClick={()=>setList(false)}><Network size={16}/>Map</button>
-        <button aria-pressed={list} onClick={()=>setList(true)}><List size={17}/>List</button>
+        <button aria-pressed={stage} onClick={()=>setView('spectrum')}><Users size={17}/>Spectrum</button>
+        <button aria-pressed={view==='map'} onClick={()=>setView('map')}><Network size={16}/>Map</button>
+        <button aria-pressed={list} onClick={()=>setView('list')}><List size={17}/>List</button>
       </div>
       {alternative&&<button className="another-view" onClick={explore} title={me?'Find a position different from yours':'Read another perspective'}><Split size={16}/>{me?'Different position':'Next perspective'}</button>}
       <span className={'refresh-state'+(error?' paused':'')} role="status">{notice|| (error?'Reconnecting':locked?'Read only':count(posts.filter(p=>!p.starter&&!p.removed).length,'point')+' · Updates automatically')}</span>
       <button className="rose-action" disabled={locked} onClick={()=>compose({})}><PencilLine size={17}/>{locked?'Room closed':'Add a point'}</button>
     </div>
-    <div className="conversation">
+    {stage?<LiveSpectrum room={room} choose={position=>compose({onlyStance:true,position})}
+      open={showAuthor} viewPoint={onMap} reply={startReply}/>:<div className="conversation">
       <div className="room-stage">
         {!list?<ConversationGraph locked={locked} prompt={prompt} posts={posts} selected={selected} onSelect={inspect} onReply={openReply}/>
           :<div className="feed">
@@ -386,6 +392,7 @@ function Thread({id}:{id:string}) {
         {chosen?<div className="point-detail" key={chosen.id}>
           <header><h2>Point details</h2><button className="round" aria-label="Close details" onClick={()=>select(null)}><X size={18}/></button></header>
           <Identity post={chosen}/>
+          {!chosen.removed&&<button className="author-jump" onClick={()=>showAuthor(chosen.author)}><Users size={15}/>View their arguments</button>}
           {!chosen.removed&&<>
             <p className="words" dir="auto">{chosen.text}</p>
             <p className="subtle">{stanceNames[chosen.stance+2]} at the time of writing</p>
@@ -412,7 +419,10 @@ function Thread({id}:{id:string}) {
           <small>{starter?'Example voices are fictional. Only participants count on the spectrum.':'Anyone with the room link can read this conversation.'}</small>
         </div>}
       </aside>
-    </div>
+    </div>}
+    {person&&<AuthorDialog key={person.author} member={person} posts={posts} moves={room.moves??[]} close={()=>selectAuthor(undefined)}
+      viewPoint={onMap} reply={locked?undefined:post=>{selectAuthor(undefined);startReply(post)}}
+      change={person.mine&&!locked?()=>{selectAuthor(undefined);compose({onlyStance:true})}:undefined}/>}
     {composer&&<ComposeDialog config={composer} room={room} close={()=>compose(undefined)} submit={submit}/>}
     {approval&&<Dialog title={approval.title} close={()=>confirm(undefined)} busy={busy}>
       <div className="dialog-copy"><p>{approval.body}</p>
@@ -425,7 +435,7 @@ function Thread({id}:{id:string}) {
     </Dialog>}
     {participants&&<Dialog title="Participants" close={()=>people(false)}>
       <div className="dialog-copy"><p>Current positions from people who joined this room. Nicknames are unverified and can be shared by different people.</p>
-        {members.map(m=><div className="person" key={m.author}><span className={'face s'+m.stance}>{Array.from(m.name)[0]}</span><b>{m.name}{m.mine&&' (you)'}</b><span>{stanceNames[m.stance+2]}</span></div>)}
+        {members.map(m=><button className="person member-link" key={m.author} onClick={()=>showAuthor(m.author)}><Person author={m.author}/><b>{m.name}{m.mine&&' (you)'}</b><span>{stanceNames[m.stance+2]}</span><ArrowRight size={15}/></button>)}
         {!members.length&&<p>No one has taken a position yet.</p>}
       </div>
     </Dialog>}
@@ -460,11 +470,11 @@ function App(){
     {modal==='help'&&<Dialog title="How discussion rooms work" close={()=>set(null)}>
       <div className="dialog-copy">
         <h3>Read first or pick a position</h3>
-        <p>Choose a nickname and a spot from strongly disagree to strongly agree. The counts show each browser’s latest position. They don’t decide whether a statement is true.</p>
+        <p>Choose a spot, then a nickname. Select a person to read their arguments and see what they thought when they wrote each one. Switch spots whenever you like. The spectrum shows everyone who took a position, including people who have since left.</p>
         <h3>Write in connected points</h3>
         <p>Add a point to the main statement, or reply to a point. Use Bridge to connect two ideas with your own explanation. After you choose a position, use Different position to find another viewpoint. If no other participant has shared one, it shows a labeled example when available. The graph and list refresh every few seconds.</p>
         <h3>Know who can read it</h3>
-        <p>Open discussions are public. Unlisted rooms are accessible to anyone with the link. Nicknames, positions and points are saved on the server. Private maps stay in your browser.</p>
+        <p>Open discussions are public. Unlisted rooms are accessible to anyone with the link. Nicknames, positions, points and the last 40 position changes are shared in the room. Replay shows up to five recent moves. Examples are fictional. Private maps stay in your browser.</p>
         <h3>Keep it respectful</h3>
         <p>Select a point to report it or remove your own. Three separate browser reports remove the text for everyone. The creator of an unlisted room can remove points and close or reopen the room. Browser data holds these controls. Clearing it or switching devices loses them.</p>
       </div>

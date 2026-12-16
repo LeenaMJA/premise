@@ -6,9 +6,12 @@ export type Post = {
   id:string, name:string, author:string, text:string, parents:string[], kind:Kind,
   stance:number, created:number, removed:boolean, mine:boolean, starter:boolean
 }
+// Revisions order movement even when two writes have the same timestamp.
+export type Move = {author:string,from:number,to:number,created:number,revision:number}
 export type Room = {
   id:string, prompt:string, posts:Post[], host:boolean, locked:boolean, revision:number,
   members:{author:string,name:string,stance:number,mine:boolean}[]
+  moves?:Move[]
 }
 type Voice = {name:string,stance:number}
 export type Command =
@@ -19,18 +22,23 @@ export type Command =
   | {action:'remove'|'report',id:string,postId:string}
   | {action:'lock',id:string,locked:boolean}
 
+// Posts such as b1 and b belong to the same fictional speaker.
+const names:Record<string,string>={a:'Leah',b:'Felix',c:'Noor',d:'Jay',e:'Erin'}
 function opening(id:string, stance:number, text:string, kind:Kind='point', ...parents:string[]):Post {
-  return {id,author:'example-'+id,name:'Voice '+id.toUpperCase(),stance,text,kind,parents,created:0,removed:false,mine:false,starter:true}
+  const voice=id[0]
+  return {id,author:'example-'+voice,name:names[voice],stance,text,kind,parents,created:0,removed:false,mine:false,starter:true}
 }
 
 // These are editorial starting points, never participants or votes.
 export const featuredRooms = [
   {id:'appeals',topic:'AI & justice',prompt:'People denied aid by an algorithm deserve a human hearing.',posts:[
-    opening('a',2,'Imagine a rent deposit flagged as income. A reviewer could look at the lease and catch the mistake before someone loses their home.'),
-    opening('b',-1,'If the same team handles appeals and new applications, a second hearing for me could delay your emergency grant.'),
-    opening('c',1,'Even a perfectly accurate system owes me a chance to be heard. I want someone to answer for a decision that changes my life.'),
-    opening('d',0,'What if reviewers have the power to reverse a decision but almost always defer to the software?','question','a'),
-    opening('e',1,'Could we guarantee a hearing and give applicants temporary support while they wait? That puts the cost of delay on the city.','bridge','b','c'),
+    opening('a',-2,'A hearing for every denial could tie up the same staff who deliver urgent support. I would fund immediate grants first.'),
+    opening('d1',-1,'I worry that hearings will delay emergency grants.','agree','a'),
+    opening('b1',1,'A rent deposit could be mistaken for income. I think a second look at the lease would catch errors like that.'),
+    opening('e',2,'Even when an algorithm gets the facts right, I deserve a chance to explain my situation to somebody who can change the outcome.'),
+    opening('c',0,'Would the hearing be free, and could I get help while I wait for a decision? Both would change my answer.','question','a'),
+    opening('b',-1,'I used to favor hearings. But if reviewers just approve the software’s decisions, an independent audit could help more people.','challenge','b1'),
+    opening('d',1,'Noor’s question changed my mind. If the city pays temporary benefits during the appeal, we could guarantee a hearing without risking a family’s rent.','bridge','a','c'),
   ]},
   {id:'archive',topic:'Memory & consent',prompt:'A truth commission should open its archives even if some witnesses object.',posts:[
     opening('a',-2,'Testimony offered in confidence should stay confidential. Who would come forward next time if we broke that promise?'),

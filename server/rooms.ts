@@ -1,4 +1,4 @@
-import { featuredRooms, type Command, type Post, type Room } from '../src/forum.ts'
+import { featuredRooms, type Command, type Move, type Post, type Room } from '../src/forum.ts'
 
 // A room is changed in one atomic write. A write with expected=0 must only
 // insert. Otherwise update where revision=expected and advance it by one.
@@ -27,6 +27,7 @@ type State = {
   members: Member[]
   examples: Post[]
   posts: Contribution[]
+  moves?: Move[]
 }
 type Edit = Exclude<Command, { action: 'read' } | { action: 'create' }>
 
@@ -34,6 +35,7 @@ const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const postLimit = 180
 const memberLimit = 400
+const moveLimit = 40
 const cooldown = 2000
 
 function check(value: unknown, message: string, status = 400): asserts value {
@@ -119,23 +121,24 @@ function present(id: string, revision: number, state: State, actor: string): Roo
   const authors = new Map(members.map(m => [m.author, m]))
   const posts = state.posts.map((p): Post => {
     const author = authors.get(p.author)!
-    const structure = { id:p.id, created:p.created, kind:p.kind, parents:p.parents, starter:false }
+    const structure = { id:p.id, kind:p.kind, parents:p.parents, starter:false }
     if (!visible(p, actor)) {
-      return { ...structure, removed:true, name:'', author:'', text:'', stance:0, mine:false }
+      // A timestamp could link this placeholder to the author of a move.
+      return { ...structure, created:0, removed:true, name:'', author:'', text:'', stance:0, mine:false }
     }
     return {
-      ...structure, removed:false, text:p.text, stance:p.stance, name:author.name,
+      ...structure, created:p.created, removed:false, text:p.text, stance:p.stance, name:author.name,
       author:p.author, mine:author.mine,
     }
   })
   return {
     id, revision, prompt:state.prompt, host:actor === state.owner, locked:state.locked, members,
-    posts:[...state.examples, ...posts],
+    posts:[...state.examples, ...posts], moves:state.moves ?? [],
   }
 }
 
 // Returns false for no-ops, including retries of already accepted requests.
-function change(state: State, actor: string, command: Edit, now: number): boolean {
+function change(state: State, actor: string, command: Edit, now: number, nextRevision: number): boolean {
   const host = actor === state.owner
   if (command.action === 'lock') {
     check(host, 'Only the room host can close or reopen this discussion.', 403)
@@ -188,6 +191,11 @@ function change(state: State, actor: string, command: Edit, now: number): boolea
   if (command.action === 'stance' && member?.name === name && member.stance === stance) return false
   const participant = member ?? { actor, author:crypto.randomUUID(), name, stance }
   if (!member) state.members.push(participant)
+  else if (member.stance !== stance) {
+    // The new stance and transition commit together. A failed write discards both.
+    const move = {author:member.author, from:member.stance, to:stance, created:now, revision:nextRevision}
+    state.moves = [...(state.moves ?? []), move].slice(-moveLimit)
+  }
   participant.name = name
   participant.stance = stance
   if (command.action === 'post') {
@@ -218,7 +226,7 @@ export async function execute(store: RoomStore, actor: string, raw: Command, now
     const row = await store.read(id)
     const room: State = row ? JSON.parse(row.body) : initial(id)
     const revision = row?.revision ?? 0
-    if (command.action === 'read' || !change(room, actor, command, now)) return present(id, revision, room, actor)
+    if (command.action === 'read' || !change(room, actor, command, now, revision + 1)) return present(id, revision, room, actor)
     if (await store.write(id, revision, JSON.stringify(room))) return present(id, revision + 1, room, actor)
     // Another writer got here first. Re-read and check every precondition,
     // including ownership, the lock and target visibility, against that state.
