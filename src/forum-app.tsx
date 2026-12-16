@@ -8,7 +8,10 @@ import {
 import {Brand} from './Brand.tsx'
 import {Illustration,exampleScene} from './Illustration.tsx'
 import {Dialog} from './RoomDialog.tsx'
-import {LiveSpectrum,AuthorDialog,SpectrumPreview} from './LiveSpectrum.tsx'
+import {CreditPicker} from './CreditPicker.tsx'
+import {CreditAction,InfluenceDetail,SourceButton} from './Influence.tsx'
+import type {Connection} from './influence.ts'
+import {LiveSpectrum,AuthorDialog,SpectrumPreview,roomConnections} from './LiveSpectrum.tsx'
 import {examplesFor} from './positions.ts'
 import {Person} from './Person.tsx'
 import {ConversationGraph} from './ConversationGraph.tsx'
@@ -18,6 +21,7 @@ import './styles.css'
 import './home.css'
 import './forum.css'
 import './live-spectrum.css'
+import './influence.css'
 
 const icons={point:MessageCircle,agree:Plus,question:MessageCircleQuestion,challenge:Split,bridge:GitMerge}
 const hints={
@@ -129,12 +133,15 @@ function Spectrum({value,room,onChoose,form=false}:{value?:number,room:Room,onCh
   </div>
 }
 
-type Compose = {target?:Post,position?:number,onlyStance?:boolean,bridge?:boolean}
+type Compose = {target?:Post,position?:number,onlyStance?:boolean,bridge?:boolean,inspiredBy?:string}
 function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,close:()=>void,submit:(cmd:Command)=>Promise<void>}){
   const me=room.members.find(m=>m.mine)
   const target=config.target
   const [name,rename]=useState(me?.name||'')
   const [position,place]=useState(config.position??me?.stance)
+  const [inspiredBy,pickSource]=useState(config.inspiredBy??'')
+  const changing=!!me&&position!==undefined&&position!==me.stance
+  const needMove=!!inspiredBy&&!changing
   const [text,write]=useState('')
   const [kind,choose]=useState<Kind>(config.bridge?'bridge':target?'agree':'point')
   const [second,connect]=useState('')
@@ -143,12 +150,12 @@ function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,clos
   const [id]=useState(()=>crypto.randomUUID())
   const choices=room.posts.filter(p=>!p.removed&&p.id!==target?.id)
   const stanceOnly=config.onlyStance
-  const title=stanceOnly?'Where do you stand?':target?'Reply to '+target.name:'Add a point'
+  const title=stanceOnly&&config.inspiredBy?'Change your position':stanceOnly?'Where do you stand?':target?'Reply to '+target.name:'Add a point'
   return <Dialog title={title} close={close} busy={busy}>
     <form onSubmit={async e=>{
       e.preventDefault()
-      if(position===undefined)return
-      const voice={id:room.id,name:name.trim(),stance:position}
+      if(position===undefined||needMove)return
+      const voice={id:room.id,name:name.trim(),stance:position,...(changing&&inspiredBy?{inspiredBy}:{})}
       const parents=target?[target.id]:[]
       if(kind==='bridge')parents.push(second)
       wait(true)
@@ -161,6 +168,8 @@ function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,clos
       <label>Display name<input required autoComplete="off" value={name} placeholder="Choose a nickname" maxLength={24} onChange={e=>rename(e.target.value)}/></label>
       {me&&me.name!==name&&<p>Your new name applies to all your points in this discussion.</p>}
       <fieldset><legend>Your position on the statement</legend><Spectrum room={room} value={position} onChoose={place} form/></fieldset>
+      {needMove&&<p className="need-move">Choose a different position to credit this argument.</p>}
+      {(changing||inspiredBy)&&<CreditPicker room={room} value={inspiredBy} onChange={pickSource}/>}
       {!stanceOnly&&<>
         {target&&<>
           <blockquote>{target.text}</blockquote>
@@ -187,7 +196,7 @@ function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,clos
       </>}
       <p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name, position and position changes are shared. Avoid personal information and discuss the idea respectfully.</p>
       {error&&<p role="alert">{error}</p>}
-      <button className="rose-action" disabled={busy||room.locked||!name.trim()||position===undefined||(!stanceOnly&&!text.trim())||(kind==='bridge'&&!second)}>
+      <button className="rose-action" disabled={busy||needMove||room.locked||!name.trim()||position===undefined||(!stanceOnly&&!text.trim())||(kind==='bridge'&&!second)}>
         {busy?'Saving…':room.locked?'Room closed':stanceOnly?'Save position':target?'Post reply':'Post point'} <Send size={16}/>
       </button>
     </form>
@@ -217,6 +226,7 @@ function Thread({id}:{id:string}) {
   const list=view==='list'
   const stage=view==='spectrum'
   const [profile,selectAuthor]=useState<string>()
+  const [connection,showLink]=useState<number>()
   const [selected,select]=useState<string|null>(null)
   const [composer,compose]=useState<Compose>()
   const [approval,confirm]=useState<Approval>()
@@ -285,6 +295,10 @@ function Thread({id}:{id:string}) {
       announce('Posted to the discussion.')
       document.querySelector('.point-feed')?.scrollTo(0,0)
     }
+    if((cmd.action==='post'||cmd.action==='stance')&&cmd.inspiredBy){
+      setView('spectrum')
+      document.querySelector('.forum')?.scrollTo(0,0)
+    }
     if(cmd.action==='stance')announce('Position saved.')
     if(cmd.action==='remove'||cmd.action==='report'){
       select(null)
@@ -296,14 +310,26 @@ function Thread({id}:{id:string}) {
   if(!room)return <main className="waiting"><a href="#home"><ArrowLeft size={16}/> All rooms</a>{warning||<p role="status">Opening discussion…</p>}</main>
   const {posts,locked,host,prompt,members}=room
   const me=members.find(m=>m.mine)
+  const credits=roomConnections(room)
+  const detail=credits.find(c=>c.move.revision===connection)
+  function inspectCredit(link:Connection){
+    selectAuthor(undefined)
+    showLink(link.move.revision)
+  }
+  const credit=me&&!locked?(post:Post)=>{
+    selectAuthor(undefined)
+    compose({onlyStance:true,inspiredBy:post.id})
+  }:undefined
   const person=[...members,...examplesFor(posts)].find(m=>m.author===profile)
   function onMap(post:Post) {
     selectAuthor(undefined)
+    showLink(undefined)
     select(post.id)
     setView('map')
   }
   function showAuthor(author:string){
     people(false)
+    showLink(undefined)
     selectAuthor(author)
   }
   const chosen=posts.find(p=>p.id===selected)
@@ -362,7 +388,7 @@ function Thread({id}:{id:string}) {
       <span className={'refresh-state'+(error?' paused':'')} role="status">{notice|| (error?'Reconnecting':locked?'Read only':count(posts.filter(p=>!p.starter&&!p.removed).length,'point')+' · Updates automatically')}</span>
       <button className="rose-action" disabled={locked} onClick={()=>compose({})}><PencilLine size={17}/>{locked?'Room closed':'Add a point'}</button>
     </div>
-    {stage?<LiveSpectrum room={room} choose={position=>compose({onlyStance:true,position})}
+    {stage?<LiveSpectrum room={room} links={credits} credit={credit} show={inspectCredit} choose={position=>compose({onlyStance:true,position})}
       open={showAuthor} viewPoint={onMap} reply={startReply}/>:<div className="conversation">
       <div className="room-stage">
         {!list?<ConversationGraph locked={locked} prompt={prompt} posts={posts} selected={selected} onSelect={inspect} onReply={openReply}/>
@@ -383,6 +409,7 @@ function Thread({id}:{id:string}) {
                 </button>
                 {!p.removed&&<div className="feed-meta"><span>{stanceNames[p.stance+2]}</span>
                   {p.parents.length>0&&<button onClick={()=>inspect(p.id)}><Link2 size={15}/>{count(p.parents.length,'connection')}</button>}
+                  <CreditAction post={p} credit={credit}/>
                   <button disabled={locked} onClick={()=>startReply(p)}><Reply size={15}/>Reply</button></div>}
               </article>)}
             </div>
@@ -396,6 +423,8 @@ function Thread({id}:{id:string}) {
           {!chosen.removed&&<>
             <p className="words" dir="auto">{chosen.text}</p>
             <p className="subtle">{stanceNames[chosen.stance+2]} at the time of writing</p>
+            {credits.filter(c=>c.source.id===chosen.id).map(c=><SourceButton link={c} key={c.move.revision} show={inspectCredit}/>)}
+            <CreditAction post={chosen} credit={credit}/>
             {!locked&&<div className="detail-tools">
               <button className="rose-action" onClick={()=>startReply(chosen)}><Reply size={16}/>Reply</button>
               {posts.some(p=>p.id!==chosen.id&&!p.removed)&&<button className="plain-action" onClick={()=>startReply(chosen,true)}><GitMerge size={16}/>Bridge</button>}
@@ -420,7 +449,8 @@ function Thread({id}:{id:string}) {
         </div>}
       </aside>
     </div>}
-    {person&&<AuthorDialog key={person.author} member={person} posts={posts} moves={room.moves??[]} close={()=>selectAuthor(undefined)}
+    {detail&&<InfluenceDetail link={detail} close={()=>showLink(undefined)} open={showAuthor} viewPoint={onMap}/>}
+    {person&&<AuthorDialog key={person.author} links={credits} credit={credit} show={inspectCredit} member={person} posts={posts} moves={room.moves??[]} close={()=>selectAuthor(undefined)}
       viewPoint={onMap} reply={locked?undefined:post=>{selectAuthor(undefined);startReply(post)}}
       change={person.mine&&!locked?()=>{selectAuthor(undefined);compose({onlyStance:true})}:undefined}/>}
     {composer&&<ComposeDialog config={composer} room={room} close={()=>compose(undefined)} submit={submit}/>}
@@ -471,6 +501,8 @@ function App(){
       <div className="dialog-copy">
         <h3>Read first or pick a position</h3>
         <p>Choose a spot, then a nickname. Select a person to read their arguments and see what they thought when they wrote each one. Switch spots whenever you like. The spectrum shows everyone who took a position, including people who have since left.</p>
+        <h3>Show what changed your mind</h3>
+        <p>Once you have a position, select This changed my mind on someone else’s argument, or choose an argument when moving. Credit is optional and visible to the room. The line runs from the writer to the person who moved. Select it to read the exact point. Use the controls below the spectrum to revisit earlier connections.</p>
         <h3>Write in connected points</h3>
         <p>Add a point to the main statement, or reply to a point. Use Bridge to connect two ideas with your own explanation. After you choose a position, use Different position to find another viewpoint. If no other participant has shared one, it shows a labeled example when available. The graph and list refresh every few seconds.</p>
         <h3>Know who can read it</h3>

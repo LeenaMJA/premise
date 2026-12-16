@@ -19,7 +19,9 @@ export class RoomError extends Error {
 // The actor is a server-side credential digest. Only random, room-specific
 // author IDs are public. Ignore the client when determining authorship.
 type Member = { actor: string, author: string, name: string, stance: number }
-type Contribution = Omit<Post, 'name' | 'mine' | 'starter'> & { reports: string[] }
+// Keep the submitted source ID private on the post to distinguish retries from
+// ID collisions even after the corresponding move has left the history.
+type Contribution = Omit<Post, 'name' | 'mine' | 'starter'> & { reports: string[], inspiredBy?: string }
 type State = {
   prompt: string
   owner: string | null
@@ -85,11 +87,12 @@ function validate(command: Command): Command {
     case 'post': {
       const name = text(command.name, 'a display name', 24)
       check(Number.isInteger(command.stance) && command.stance >= -2 && command.stance <= 2, 'Choose a position on the spectrum.')
+      if (command.inspiredBy !== undefined) checkId(command.inspiredBy)
       if (command.action === 'stance') {
-        fields(command, 'id', 'name', 'stance')
+        fields(command, 'id', 'name', 'stance', 'inspiredBy')
         return { ...command, name }
       }
-      fields(command, 'id', 'name', 'stance', 'postId', 'kind', 'text', 'parents')
+      fields(command, 'id', 'name', 'stance', 'postId', 'kind', 'text', 'parents', 'inspiredBy')
       const { kind, postId, parents } = command
       check(typeof postId === 'string' && uuidPattern.test(postId), 'This point needs a new ID. Try posting again.')
       check(['point','agree','challenge','question','bridge'].includes(kind), 'Choose a connection type.')
@@ -131,9 +134,13 @@ function present(id: string, revision: number, state: State, actor: string): Roo
       author:p.author, mine:author.mine,
     }
   })
+  const points = [...state.examples, ...posts]
+  const visibleIds = new Set(points.filter(p => !p.removed).map(p => p.id))
+  const moves = (state.moves ?? []).map(({inspiredBy, ...move}) =>
+    inspiredBy && visibleIds.has(inspiredBy) ? {...move, inspiredBy} : move)
   return {
     id, revision, prompt:state.prompt, host:actor === state.owner, locked:state.locked, members,
-    posts:[...state.examples, ...posts], moves:state.moves ?? [],
+    posts:points, moves,
   }
 }
 
@@ -166,16 +173,26 @@ function change(state: State, actor: string, command: Edit, now: number, nextRev
     post.text = ''
     return true
   }
+  const { name, stance, inspiredBy } = command
   if (command.action === 'post') {
     const same = state.posts.find(p => p.id === command.postId)
     if (same) {
       check(same.author === member?.author && same.text === command.text && same.kind === command.kind &&
-        same.stance === command.stance && same.parents.every((id, i) => command.parents[i] === id),
+        same.stance === stance && same.inspiredBy === inspiredBy && same.parents.every((id, i) => command.parents[i] === id),
         'That point ID is already in use. Start a new point.', 409)
       return false
     }
   }
   check(!state.locked, 'The host has closed this discussion. You can still read it.', 423)
+  // A reply or bridge alone never confers credit. Recheck the selected source
+  // on every attempted write so a competing removal cannot create a link.
+  if (inspiredBy !== undefined) {
+    check(member && member.stance !== stance, 'Choose a different position to credit a point.', 409)
+    const source = state.examples.find(p => p.id === inspiredBy && !p.removed)
+      ?? state.posts.find(p => p.id === inspiredBy && visible(p, actor))
+    check(source, 'That point is no longer available. Choose another or clear the credit.', 409)
+    check(source.author !== member.author, 'Choose a point by someone else.')
+  }
   if (command.action === 'post') {
     check(state.posts.length < postLimit, `This room has reached ${postLimit} points. Start a new discussion.`, 409)
     check(!state.examples.some(e => e.id === command.postId), 'This ID is already in use.', 409)
@@ -187,13 +204,12 @@ function change(state: State, actor: string, command: Edit, now: number, nextRev
     check(!previous || now - previous.created >= cooldown, 'Wait two seconds between posts and try again.', 429)
   }
   if (!member) check(state.members.length < memberLimit, `This discussion has reached ${memberLimit} participants.`, 409)
-  const { name, stance } = command
   if (command.action === 'stance' && member?.name === name && member.stance === stance) return false
   const participant = member ?? { actor, author:crypto.randomUUID(), name, stance }
   if (!member) state.members.push(participant)
   else if (member.stance !== stance) {
     // The new stance and transition commit together. A failed write discards both.
-    const move = {author:member.author, from:member.stance, to:stance, created:now, revision:nextRevision}
+    const move = {author:member.author, from:member.stance, to:stance, created:now, revision:nextRevision, inspiredBy}
     state.moves = [...(state.moves ?? []), move].slice(-moveLimit)
   }
   participant.name = name
@@ -201,7 +217,7 @@ function change(state: State, actor: string, command: Edit, now: number, nextRev
   if (command.action === 'post') {
     const { postId, kind, parents, text } = command
     state.posts.push({
-      id:postId, author:participant.author, text, parents, kind, stance, created:now, reports:[], removed:false,
+      id:postId, author:participant.author, text, parents, kind, stance, created:now, reports:[], removed:false, inspiredBy,
     })
   }
   return true

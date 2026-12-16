@@ -7,13 +7,14 @@ export type Post = {
   stance:number, created:number, removed:boolean, mine:boolean, starter:boolean
 }
 // Revisions order movement even when two writes have the same timestamp.
-export type Move = {author:string,from:number,to:number,created:number,revision:number}
+// inspiredBy is the ID of the specific point the participant chose to credit.
+export type Move = {author:string,from:number,to:number,created:number,revision:number,inspiredBy?:string}
 export type Room = {
   id:string, prompt:string, posts:Post[], host:boolean, locked:boolean, revision:number,
   members:{author:string,name:string,stance:number,mine:boolean}[]
   moves?:Move[]
 }
-type Voice = {name:string,stance:number}
+type Voice = {name:string,stance:number,inspiredBy?:string}
 export type Command =
   | {action:'read',id:string}
   | {action:'create',prompt:string}

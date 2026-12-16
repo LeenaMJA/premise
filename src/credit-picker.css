@@ -1,0 +1,20 @@
+.credit-picker { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:7px }
+.credit-title,.credit-field,.credit-writer,.credit-note { display:flex; align-items:center; gap:8px }
+.credit-title { flex-wrap:wrap; row-gap:1px; justify-content:space-between }
+.credit-title span,.credit-writer span { color:var(--muted); font-size:13px }
+.credit-choice { position:relative; flex:1; min-width:0 }
+.room-modal .credit-choice select {
+  margin:0; appearance:none; padding-right:34px; text-overflow:ellipsis;
+  min-height:44px; cursor:pointer
+}
+.credit-choice svg { position:absolute; top:50%; transform:translateY(-50%); right:11px; color:var(--muted); pointer-events:none }
+.credit-choice select[aria-invalid=true] { border-color:var(--rose) }
+.credit-clear { min-height:44px; color:var(--accent); font-weight:630; font-size:14px; gap:4px }
+.credit-clear:hover { text-decoration:underline }
+.credit-preview { padding:7px 12px 11px; background:var(--tint); border-radius:11px; border:1px solid var(--border) }
+.credit-writer { flex-wrap:wrap; row-gap:2px; overflow-wrap:anywhere; margin-bottom:5px }
+.credit-writer .person-art { width:24px; height:40px }
+.credit-writer span:last-child { color:var(--tone); margin-left:auto; font-weight:630 }
+.room-modal .credit-preview blockquote { border:0; padding:0 3px; font-size:15px; max-height:min(21dvh,132px) }
+.credit-note { align-items:flex-start; gap:6px }
+.credit-note svg { margin-top:2px; color:var(--accent) }

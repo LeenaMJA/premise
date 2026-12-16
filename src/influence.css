@@ -1,0 +1,106 @@
+/* The extra space holds the arc even when both people are in adjacent lanes. */
+.floor.linked { --headroom:41px }
+.floor.linked .positions { height:calc(var(--rows) * var(--row) + var(--padding) + var(--headroom)) }
+.floor.linked .floor-lane::after { top:calc(67% + 15px) }
+.floor.linked .stage-person i { text-align:center }
+.credit-wire {
+  position:absolute; inset:0; width:100%; height:100%; overflow:visible;
+  pointer-events:none; color:var(--accent); fill:none; stroke:currentColor;
+  stroke-linecap:round; stroke-linejoin:round; stroke-width:2.5px;
+}
+.credit-wire circle { fill:currentColor; stroke:var(--paper); stroke-width:1.4px }
+.influence-halo { stroke:var(--paper); stroke-width:5px }
+.line-link {
+  position:absolute; z-index:6; border:2px solid var(--paper); border-radius:50%;
+  transform:translate(-50%,-50%); width:31px; height:31px; background:var(--solid); color:white;
+  box-shadow:0 2px 7px #6b224531
+}
+.line-link::after { content:""; position:absolute; inset:-6px; border-radius:50% }
+.line-link:hover,.line-link:focus-visible { background:#912957; box-shadow:0 0 0 3px var(--halo) }
+.mini .line-link { width:27px; height:27px }
+.mini .line-link svg { width:15px }
+@media(prefers-reduced-motion:no-preference) {
+  .credit-wire,.line-link { --lead:0s }
+  .credit-wire.follow-walk,.credit-wire.follow-walk+.line-link { --lead:.82s }
+  .influence-path,.influence-halo { stroke-dasharray:1; animation:draw-link .56s ease-out var(--lead) both }
+  .credit-wire circle { animation:link-in .16s ease-out var(--lead) both }
+  .credit-tip { animation:link-in .15s ease-out calc(var(--lead) + .43s) both }
+  .line-link { animation:link-in .16s ease-out calc(var(--lead) + .24s) both }
+}
+@keyframes draw-link { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+@keyframes link-in { from { opacity:0 } to { opacity:1 } }
+
+.preview-link,.connection-row,.connection-words,.source-link,.credit-change,.who-credited,.browse-links,.credit-action {
+  display:flex; align-items:center; gap:9px; font-size:14px
+}
+.preview-link {
+  width:100%; margin:9px 0 -5px; min-height:34px; color:var(--accent);
+  border-radius:10px; justify-content:flex-start; padding-inline:5px; text-align:left;
+}
+.preview-link:is(:hover,:focus-visible),.connection-words:hover,.source-link:hover { background:var(--light) }
+.preview-link strong { margin-left:auto; flex:none; font-weight:650 }
+.connection-caption { color:var(--ink); font-weight:500; overflow-wrap:anywhere; text-align:left }
+.connection-caption b { font-weight:700 }
+.connection-story {
+  margin-top:13px; border-radius:15px; padding:8px 12px 10px; background:var(--tint);
+  border:1px solid var(--border); overflow-wrap:anywhere
+}
+.connection-row { flex-wrap:wrap; gap:4px 15px }
+.source-link { color:var(--accent); padding:6px; border-radius:9px; min-height:34px; justify-content:flex-start; min-width:0 }
+.source-link .connection-caption { color:var(--accent) }
+.browse-links { margin-left:auto; gap:6px; color:var(--muted); font-weight:540 }
+.browse-links button { width:33px; height:33px; border-radius:50%; border:1px solid var(--edge); background:var(--paper) }
+.browse-links button:hover { color:var(--accent); border-color:var(--halo) }
+.connection-words {
+  padding:3px 6px; width:100%; justify-content:flex-start; text-align:left; border-radius:9px;
+  min-height:34px; color:var(--accent); font-weight:620
+}
+.connection-words span:first-of-type {
+  font-size:16px; font-weight:465; line-height:1.45; color:var(--ink); overflow:hidden;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:pre-wrap
+}
+.connection-words span:last-child { margin-left:auto; flex-shrink:0 }
+.credit-action { font-weight:650; color:var(--accent); padding-block:7px; gap:6px }
+.credit-action:hover { text-decoration:underline }
+
+.journey .source-link,.author-post .source-link,.point-detail .source-link { margin-top:5px; background:var(--tint); width:100%; padding:9px 10px }
+.journey .source-link:hover,.author-post .source-link:hover,.point-detail .source-link:hover { background:var(--light) }
+.stage-activity .credit-note { flex-basis:100%; font-size:14px; color:var(--accent) }
+.influence-detail { display:flex; flex-direction:column; gap:16px; overflow-wrap:anywhere }
+.influence-detail small { color:var(--muted); font-size:14px }
+.who-credited { gap:12px; justify-content:space-between; color:var(--accent) }
+.credit-speaker { flex:1; padding:8px 5px; gap:8px; border-radius:13px; min-width:0; background:var(--soft); color:var(--ink); text-align:left }
+.credit-speaker .person-art { width:43px; height:72px; flex-shrink:0 }
+.credit-speaker small,.credit-speaker b { display:block }
+.credit-speaker b { font-size:16px }
+.credit-speaker:hover b,.credit-speaker:focus-visible b { color:var(--accent); text-decoration:underline }
+.influence-quote { border-left:3px solid var(--halo); padding:9px 14px; background:var(--tint); border-radius:0 12px 12px 0 }
+.influence-detail .influence-quote .words { font-size:17px; margin:8px 0 }
+.credit-change { flex-wrap:wrap; justify-content:space-between; font-size:16px }
+.forum .influence-detail a.rose-action { color:white; justify-content:center; margin-top:0 }
+.influence-detail .plain-action { color:var(--accent) }
+.room-modal .need-move { color:var(--accent); font-weight:620 }
+@media(max-width:650px) {
+  .post-actions { gap:3px 15px }
+  .credit-speaker { flex-direction:column; text-align:center; align-self:stretch }
+  .who-credited { gap:6px }
+  .credit-speaker small { font-size:13px }
+  .influence-detail { gap:13px }
+  .connection-story { margin:10px 9px 0; padding:8px 9px }
+  .connection-words { padding:5px 2px; align-items:flex-start; flex-wrap:wrap; gap:3px }
+  .connection-words svg { display:none }
+  .connection-words span:first-of-type { font-size:15px; width:100%; -webkit-line-clamp:3 }
+  .connection-row .source-link { flex-basis:100%; padding:2px; min-height:28px }
+  .connection-row .shift { padding-left:2px; font-size:13px }
+  .browse-links { margin-left:0 }
+  .floor.linked .stage-person i { white-space:nowrap }
+  .preview-link { font-size:13px; gap:6px; padding-inline:2px }
+}
+.credit-wire { z-index:5 }
+.influence-target { stroke:transparent; stroke-width:18px; pointer-events:stroke; cursor:pointer }
+.connection-row small { color:var(--muted); font-size:13px }
+.room-modal .in-form button { transition:none }
+@media(max-width:570px) {
+  .floor.linked .stage-name:has(i) { position:relative }
+  .floor.linked .stage-name i { left:50%; width:max-content; transform:translateX(-50%) }
+}

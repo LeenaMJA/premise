@@ -1,5 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react'
 import {ArrowRight,Check,Footprints,MessageCircle,MousePointerClick,Network,Play,Reply,RotateCcw,Square,Users} from 'lucide-react'
+import {connections,focusedConnection,type Connection} from './influence.ts'
+import {ConnectionStory,CreditAction,InfluenceDetail,Shift,SourceButton,SpectrumLine,type ShowConnection,type Credit} from './Influence.tsx'
 import {Person} from './Person.tsx'
 import {Dialog} from './RoomDialog.tsx'
 import {featuredRooms,kindNames,stanceNames,type Move,type Post,type Room} from './forum.ts'
@@ -28,17 +30,19 @@ function Figure({slot,open,reset,starter}:{slot:Placement,open:PickAuthor,reset:
   return <button type="button" className={'stage-person s'+position+(direction?' moving':'')}
     data-self={mine} data-stance={position} data-author={author}
     title={who+' · '+stance(position)}
-    aria-label={who+', '+stance(position)+(starter?', example':'')+'. Read arguments'}
+    aria-label={who+', '+stance(position)+(author.startsWith('example-')?', example':'')+'. Read arguments'}
     onClick={()=>open(author)}
-    style={{left:left+'%',top:'calc('+row+' * var(--row))',width:width+'%'}}>
+    style={{left:left+'%',top:'calc(var(--headroom, 0px) + '+row+' * var(--row))',width:width+'%'}}>
     <span className="figure-art">
       <Person author={author} walking={!!direction} facing={direction||(position>0?-1:1)}/>
     </span>
-    <span className="stage-name"><b dir="auto">{name}</b>{mine&&<i>You</i>}</span>
+    <span className="stage-name"><b dir="auto">{name}</b>{mine&&<i>You</i>}{starter&&<i>Example</i>}</span>
   </button>
 }
 
-function Floor({members,open,example=false,choose,locked=false,reset=false,small=false}:{
+type LinkProps={links:Connection[],show:ShowConnection,credit?:Credit}
+function Floor({members,open,example=false,choose,locked=false,reset=false,small=false,link,show,delayed=false,space=false}:{
+  link?:Connection,show:ShowConnection,delayed?:boolean,space?:boolean
   members:Member[],open:PickAuthor,example?:boolean,choose?:(position:number)=>void,
   locked?:boolean,reset?:boolean,small?:boolean
 }){
@@ -52,10 +56,12 @@ function Floor({members,open,example=false,choose,locked=false,reset=false,small
     observer.observe(board.current!)
     return ()=>observer.disconnect()
   },[small])
-  const {people,counts,rows}=floorSlots(members,columns)
+  // A credited example can appear beside a real participant, but does not vote.
+  const {people,rows}=floorSlots(members,columns)
+  const counts=stanceNames.map((_,i)=>members.filter(m=>!m.author.startsWith('example-')&&m.stance===i-2).length)
   const current=members.find(m=>m.mine)?.stance
   const first=members.length===0
-  return <div ref={board} className={'floor'+(small?' mini':'')+(reset?' rewound':'')+(rows>1?' crowded':'')}
+  return <div ref={board} className={'floor'+(small?' mini':'')+(reset?' rewound':'')+(rows>1?' crowded':'')+(space?' linked':'')}
     style={{'--rows':rows,'--walk':walkMs+'ms'} as CSSProperties}>
     <div className="floor-scroll">
       <div className="positions" role="group" aria-label={example?'Example speakers':'Participants by position'}>
@@ -65,7 +71,8 @@ function Floor({members,open,example=false,choose,locked=false,reset=false,small
         {first&&<div className="empty-floor"><Users size={29}/><b>{locked?'No participants yet':'Take the first spot'}</b>
           {!locked&&<span>Choose where you stand below.</span>}
         </div>}
-        {people.map(p=><Figure key={p.author} slot={p} open={open} reset={reset} starter={example}/>)}
+        {people.map(p=><Figure key={p.author} slot={p} open={open} reset={reset} starter={!example&&p.author.startsWith('example-')}/>)}
+        {link&&<SpectrumLine key={link.move.revision} link={link} people={people} show={show} delayed={delayed}/>}
       </div>
     </div>
     <div className="lane-strip" role="group" aria-label={small?'Example positions':'Choose your position'}>
@@ -84,17 +91,14 @@ function Floor({members,open,example=false,choose,locked=false,reset=false,small
   </div>
 }
 
-function Shift({move}:{move:Move}){
-  return <span className="shift"><b className={'s'+move.from}>{stance(move.from)}</b><ArrowRight aria-label="to" size={15}/><b className={'s'+move.to}>{stance(move.to)}</b></span>
-}
-
-type ProfileProps={
+type ProfileProps=LinkProps & {
   member:Member,posts:Post[],moves:Move[],close:()=>void,
   viewPoint?:PickPost,reply?:PickPost,change?:()=>void,preview?:boolean
 }
-export function AuthorDialog({member,posts,moves,close,viewPoint,reply,change,preview}:ProfileProps){
+export function AuthorDialog({member,posts,moves,close,viewPoint,reply,change,preview,links,show,credit}:ProfileProps){
   const entries=byAuthor(posts,member.author)
   const changes=moves.filter(m=>m.author===member.author).reverse()
+  const incoming=links.filter(c=>c.mover.author===member.author)
   const example=member.author.startsWith('example-')
   return <Dialog title={example?'Example speaker':'Participant'} close={close}>
     <div className="speaker-profile">
@@ -107,8 +111,15 @@ export function AuthorDialog({member,posts,moves,close,viewPoint,reply,change,pr
       </div>
       {changes.length>0&&<details className="journey" open={changes.length<3}>
         <summary>{plural(changes.length,'recent move')}</summary>
-        {changes.map(m=><div key={m.revision}><Shift move={m}/><small>{dateLabel(m.created)}</small></div>)}
+        {changes.map(m=>{
+          const link=incoming.find(c=>c.move.revision===m.revision)
+          return <div key={m.revision}>
+            <Shift move={m}/><small>{dateLabel(m.created)}</small>
+            {link&&<SourceButton link={link} show={show}/>}
+          </div>
+        })}
       </details>}
+      {example&&incoming.map(c=><SourceButton key={c.move.revision} link={c} show={show}/>)}
       <h3>Arguments <span>{entries.length}</span></h3>
       {!entries.length&&<p>{member.mine?'Add a point to explain your position.':'No visible arguments from this person yet.'}</p>}
       {entries.map(p=>{
@@ -118,7 +129,9 @@ export function AuthorDialog({member,posts,moves,close,viewPoint,reply,change,pr
           {!!parents.length&&<small>In response to {parents.map(parent=>parent!.name).join(' and ')}</small>}
           <p className="words" dir="auto">{p.text}</p>
           <div className="at-writing">When written <b className={'s'+p.stance}>{stance(p.stance)}</b></div>
+          {links.filter(c=>c.source.id===p.id).map(c=><SourceButton key={c.move.revision} link={c} show={show}/>)}
           {viewPoint&&<div className="post-actions">
+            <CreditAction post={p} credit={credit}/>
             <button onClick={()=>viewPoint(p)}><Network size={15}/>View on map</button>
             {reply&&<button onClick={()=>reply(p)}><Reply size={16}/>Reply</button>}
           </div>}
@@ -132,6 +145,12 @@ export function AuthorDialog({member,posts,moves,close,viewPoint,reply,change,pr
 // The lobby and empty featured room replay the same fictional debate. The
 // animation is local and never creates a participant or a real move.
 const demo=featuredRooms.find(r=>r.id==='appeals')!
+const sample:Move={author:'example-d',from:-1,to:1,inspiredBy:'c',revision:0,created:0}
+const sampleLinks=connections({posts:demo.posts,members:[],moves:[sample]})
+export function roomConnections(room:Room){
+  if(!room.members.length&&room.id===demo.id)return sampleLinks
+  return connections(room)
+}
 // Preserve sibling order while rewinding. Re-inserting a DOM node would
 // cancel the CSS transition that should follow when the replay starts.
 const earlier=examplesFor(demo.posts).map(m=>({...m,stance:demo.posts.find(p=>p.author===m.author)!.stance}))
@@ -150,16 +169,23 @@ export function SpectrumPreview(){
   const [selected,open]=useState<Member>()
   const {reset,busy,played,begin}=useIllustration()
   const members=examplesFor(demo.posts)
+  const [detail,inspect]=useState(false)
+  const show=()=>{open(undefined);inspect(true)}
+  const pick=(id:string)=>{inspect(false);open(members.find(m=>m.author===id))}
+  const link=sampleLinks[0]
   return <div className="stage-demo">
     <header><span>Example debate</span><button disabled={busy} onClick={begin}>
       {played?<RotateCcw size={15}/>:<Play size={15}/>} {busy?'Changing sides…':played?'Replay':'Watch them move'}</button></header>
     <h2>Should people denied aid by AI get a human hearing?</h2>
-    <Floor members={reset?earlier:members} reset={reset} open={id=>open(members.find(m=>m.author===id))} example small/>
-    {selected&&<AuthorDialog member={selected} posts={demo.posts} moves={[]} preview close={()=>open(undefined)}/>}
+    <Floor members={reset?earlier:members} reset={reset} open={pick} example small
+      show={show} space link={reset?undefined:link} delayed={busy}/>
+    <ConnectionStory link={link} links={sampleLinks} show={show} mini/>
+    {detail&&<InfluenceDetail link={link} close={()=>inspect(false)} open={pick}/>}
+    {selected&&<AuthorDialog member={selected} posts={demo.posts} moves={[]} links={sampleLinks} show={show} preview close={()=>open(undefined)}/>}
   </div>
 }
 
-type StageProps = {
+type StageProps = LinkProps & {
   room:Room,choose:(position:number)=>void,open:PickAuthor,viewPoint:PickPost,reply:PickPost
 }
 type Playback={replay:boolean,steps:Move[][],current:Move[],reset:boolean}
@@ -195,7 +221,7 @@ function useMotion(room:Room){
   return {play,replay,stop:()=>set(idle),cast:beforeMoves(room.members,play.steps.flat())}
 }
 
-export function LiveSpectrum({room,choose,open,viewPoint,reply}:StageProps){
+export function LiveSpectrum({room,choose,open,viewPoint,reply,links,show,credit}:StageProps){
   const {members,posts,moves=[],locked}=room
   const me=members.find(m=>m.mine)
   const {play,replay,stop,cast}=useMotion(room)
@@ -204,7 +230,12 @@ export function LiveSpectrum({room,choose,open,viewPoint,reply}:StageProps){
   const preview=useIllustration()
   const canPreview=illustration&&room.id===demo.id
   const rewind=canPreview&&preview.reset
-  const speakers=rewind?earlier:illustration?examples:cast
+  const [picked,pick]=useState<number>()
+  const newest=links[0]?.move.revision
+  useEffect(()=>pick(undefined),[newest])
+  const link=focusedConnection(links,play.current,picked)
+  const speakers=rewind?earlier:illustration?examples:link?.source.starter?[...cast,link.writer]:cast
+  const returning=play.reset||rewind
   const current=play.current[0]
   const nameFor=(id:string)=>members.find(m=>m.author===id)?.name
   const [expanded,expand]=useState(false)
@@ -227,9 +258,13 @@ export function LiveSpectrum({room,choose,open,viewPoint,reply}:StageProps){
           {play.replay?<Square size={15}/>:<RotateCcw size={16}/>}{play.replay?'Back to live':'Replay moves'}
         </button>}
       </div>
-      <Floor members={speakers} example={illustration} choose={n=>{stop();choose(n)}} locked={locked} open={open} reset={play.reset||rewind}/>
+      <Floor members={speakers} example={illustration} choose={n=>{stop();choose(n)}} locked={locked} open={open} reset={returning}
+        space={!!links.length} link={returning?undefined:link} show={show} delayed={preview.busy||!!play.current.length}/>
+      {link&&!returning&&<ConnectionStory link={link} links={links} show={show}
+        earlier={!current&&!illustration&&moves.at(-1)?.revision!==link.move.revision}
+        focus={rev=>{stop();pick(rev)}}/>}
       <div className="stage-foot" role="status" aria-live="polite" aria-atomic="true">
-        {current?<><Footprints size={17}/><b dir="auto">{nameFor(current.author)}</b> moved <Shift move={current}/>
+        {current&&link?<><Footprints size={17}/>Select the line to see what changed their mind.</>:current?<><Footprints size={17}/><b dir="auto">{nameFor(current.author)}</b> moved <Shift move={current}/>
           {play.current.length>1&&<span>+ {play.current.length-1} more</span>}</>:
           play.replay?'Returning to earlier positions…':canPreview&&preview.played&&!preview.reset?
           <><Footprints size={16}/>Felix moved to Disagree. Jay moved to Agree.</>:illustration?<><MousePointerClick size={16}/>Select an example speaker to read their point.</>:
@@ -248,6 +283,7 @@ export function LiveSpectrum({room,choose,open,viewPoint,reply}:StageProps){
           </button>
           <p className="words" dir="auto">{p.text}</p>
           <div className="post-actions"><button onClick={()=>viewPoint(p)}><Network size={15}/>View on map</button>
+            <CreditAction post={p} credit={credit}/>
             {!locked&&<button onClick={()=>reply(p)}><Reply size={15}/>Reply</button>}
           </div>
         </article>)}
@@ -255,10 +291,13 @@ export function LiveSpectrum({room,choose,open,viewPoint,reply}:StageProps){
       <section className="stage-activity">
         <h2><Footprints size={21}/>Position changes</h2>
         {!moves.length&&<p>When someone changes their mind, you’ll see their move here. Initial positions don’t count as changes.</p>}
-        {activity.slice(0,expanded?40:5).map(move=><button key={move.revision} onClick={()=>open(move.author)}>
+        {activity.slice(0,expanded?40:5).map(move=>{
+          const source=links.find(c=>c.move.revision===move.revision)
+          return <button key={move.revision} onClick={()=>source?show(source):open(move.author)}>
           <Person author={move.author}/>
-          <span><b dir="auto">{nameFor(move.author)}</b><small>{dateLabel(move.created)}</small><Shift move={move}/></span>
-        </button>)}
+          <span><b dir="auto">{nameFor(move.author)}</b><small>{dateLabel(move.created)}</small><Shift move={move}/>
+            {source&&<span className="credit-note">Credited {source.writer.name} · See why</span>}</span>
+        </button>})}
         {activity.length>5&&<button className="more-moves" onClick={()=>expand(e=>!e)}>{expanded?'Show less':'See all '+activity.length+' recent moves'}</button>}
       </section>
     </div>
