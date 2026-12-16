@@ -14,7 +14,7 @@ const walkMs=1180
 type PickAuthor=(id:string)=>void
 type PickPost=(p:Post)=>void
 
-function Figure({slot,open,reset,starter}:{slot:Placement,open:PickAuthor,reset:boolean,starter:boolean}){
+function Figure({slot,open,reset,starter,live}:{live:boolean,slot:Placement,open:PickAuthor,reset:boolean,starter:boolean}){
   const {author,name,left,row,width,stance:position,mine}=slot
   const before=useRef(position)
   const [direction,turn]=useState(0)
@@ -26,9 +26,9 @@ function Figure({slot,open,reset,starter}:{slot:Placement,open:PickAuthor,reset:
     const end=setTimeout(()=>turn(0),walkMs)
     return ()=>clearTimeout(end)
   },[position,reset])
-  const who=name+(mine?' (you)':'')
+  const who=name+(mine?' (you)':'')+(live?', here live':'')
   return <button type="button" className={'stage-person s'+position+(direction?' moving':'')}
-    data-self={mine} data-stance={position} data-author={author}
+    data-live={live} data-self={mine} data-stance={position} data-author={author}
     title={who+' · '+stance(position)}
     aria-label={who+', '+stance(position)+(author.startsWith('example-')?', example':'')+'. Read arguments'}
     onClick={()=>open(author)}
@@ -36,13 +36,13 @@ function Figure({slot,open,reset,starter}:{slot:Placement,open:PickAuthor,reset:
     <span className="figure-art">
       <Person author={author} walking={!!direction} facing={direction||(position>0?-1:1)}/>
     </span>
-    <span className="stage-name"><b dir="auto">{name}</b>{mine&&<i>You</i>}{starter&&<i>Example</i>}</span>
+    <span className="stage-name">{live&&<span className="present-dot"/>}<b dir="auto">{name}</b>{mine&&<i>You</i>}{starter&&<i>Example</i>}</span>
   </button>
 }
 
 type LinkProps={links:Connection[],show:ShowConnection,credit?:Credit}
-export function Floor({members,open,example=false,choose,locked=false,reset=false,small=false,link,show,delayed=false,space=false,practice=false}:{
-  practice?:boolean
+export function Floor({members,open,here=[],example=false,choose,locked=false,reset=false,small=false,link,show,delayed=false,space=false,practice=false}:{
+  practice?:boolean,here?:string[]
   link?:Connection,show:ShowConnection,delayed?:boolean,space?:boolean
   members:Member[],open:PickAuthor,example?:boolean,choose?:(position:number)=>void,
   locked?:boolean,reset?:boolean,small?:boolean
@@ -75,7 +75,7 @@ export function Floor({members,open,example=false,choose,locked=false,reset=fals
         {first&&<div className="empty-floor"><Users size={29}/><b>{locked?'No participants yet':'Take the first spot'}</b>
           {!locked&&<span>Choose where you stand below.</span>}
         </div>}
-        {people.map(p=><Figure key={p.author} slot={p} open={open} reset={reset} starter={!example&&!practice&&p.author.startsWith('example-')}/>)}
+        {people.map(p=><Figure key={p.author} slot={p} open={open} live={here.includes(p.author)} reset={reset} starter={!example&&!practice&&p.author.startsWith('example-')}/>)}
         {link&&<SpectrumLine key={link.move.revision} link={link} people={people} show={show} delayed={delayed}/>}
       </div>
     </div>
@@ -190,7 +190,8 @@ export function SpectrumPreview(){
 }
 
 type StageProps = LinkProps & {
-  room:Room,choose:(position:number)=>void,open:PickAuthor,viewPoint:PickPost,reply:PickPost
+  later:boolean,here:string[]
+  room:Room,choose:(position?:number)=>void,open:PickAuthor,viewPoint:PickPost,reply:PickPost
 }
 type Playback={replay:boolean,steps:Move[][],current:Move[],reset:boolean}
 const idle:Playback={replay:false,steps:[],current:[],reset:false}
@@ -225,13 +226,17 @@ function useMotion(room:Room){
   return {play,replay,stop:()=>set(idle),cast:beforeMoves(room.members,play.steps.flat())}
 }
 
-export function LiveSpectrum({room,choose,open,viewPoint,reply,links,show,credit}:StageProps){
+export function LiveSpectrum({room,choose,later,here,open,viewPoint,reply,links,show,credit}:StageProps){
   const {members,posts,moves=[],locked}=room
   const me=members.find(m=>m.mine)
   const {play,replay,stop,cast}=useMotion(room)
   const examples=examplesFor(posts)
   const practice=room.id==='example'
   const illustration=!members.length&&examples.length>0
+  const continuation=room.id===demo.id
+  const [withExamples,include]=useState(continuation&&members.length<6)
+  const mixed=continuation&&!illustration&&withExamples
+  const invited=continuation&&!me&&!locked
   const preview=useIllustration()
   const canPreview=illustration&&room.id===demo.id
   const rewind=canPreview&&preview.reset
@@ -239,32 +244,36 @@ export function LiveSpectrum({room,choose,open,viewPoint,reply,links,show,credit
   const newest=links[0]?.move.revision
   useEffect(()=>pick(undefined),[newest])
   const link=focusedConnection(links,play.current,picked)
-  const speakers=rewind?earlier:illustration?examples:!practice&&link?.source.starter?[...cast,link.writer]:cast
+  const speakers=rewind?earlier:illustration?examples:mixed?[...cast,...examples]:!practice&&link?.source.starter?[...cast,link.writer]:cast
   const returning=play.reset||rewind
   const current=play.current[0]
   const nameFor=(id:string)=>members.find(m=>m.author===id)?.name
   const [expanded,expand]=useState(false)
-  const recentPoints=posts.filter(p=>!p.removed && (practice||(illustration?p.starter:!p.starter))).reverse()
+  const recentPoints=posts.filter(p=>!p.removed && (practice||continuation||(illustration?p.starter:!p.starter))).reverse()
   const activity=moves.slice().reverse()
   return <section className="spectrum-view" aria-label="People on the spectrum">
     <div className="stage-frame">
       <div className="stage-title">
         <div>
-          <h2>{illustration?'Example speakers':play.replay?'Replaying recent moves':'Where people stand'}</h2>
-          <p>{illustration?'Fictional voices show how this works. Choose a position to be the first to join.':
+          <h2>{play.replay?'Replaying recent moves':invited?'Join the debate':illustration?'Example speakers':'Where people stand'}</h2>
+          <p>{invited&&illustration?'These five speakers are fictional. Be the first to join.':
+            illustration?'Fictional voices show how this works. Choose a position to be the first to join.':
+            mixed?'Tap a person to read their arguments. Only real participants count.':
             practice?(me?'Try a reply, or select a point that changed your mind.':'Choose a position below, then select a speaker to try a reply.'):
             locked?'This room is closed. Select someone to read their arguments.':
             me?'Select a person to read their arguments or choose a new position below.':
             'Choose a position below to join. Select a person to read their arguments.'}</p>
         </div>
-        {canPreview&&<button className="plain-action replay" onClick={preview.begin} disabled={preview.busy}>
-          <Play size={15}/>{preview.busy?'Changing sides…':preview.played?'Replay':'Watch them move'}
+        <div className="stage-controls">
+        {invited&&<button className="plain-action replay join-position" onClick={()=>{stop();choose()}}>
+          <Users size={16}/>Take a position
         </button>}
         {!!moves.length&&<button className="plain-action replay" onClick={play.replay?stop:replay}>
-          {play.replay?<Square size={15}/>:<RotateCcw size={16}/>}{play.replay?'Back to live':'Replay moves'}
+          {play.replay?<Square size={15}/>:<RotateCcw size={16}/>}{play.replay?later||practice?'End replay':'Back to live':'Replay moves'}
         </button>}
+        </div>
       </div>
-      <Floor members={speakers} practice={practice} example={illustration} choose={n=>{stop();choose(n)}} locked={locked} open={open} reset={returning}
+      <Floor members={speakers} here={play.replay?[]:here} practice={practice} example={illustration} choose={n=>{stop();choose(n)}} locked={locked} open={open} reset={returning}
         space={!!links.length} link={returning?undefined:link} show={show} delayed={preview.busy||!!play.current.length}/>
       {link&&!returning&&<ConnectionStory link={link} links={links} show={show}
         earlier={!current&&!illustration&&moves.at(-1)?.revision!==link.move.revision}
@@ -278,6 +287,12 @@ export function LiveSpectrum({room,choose,open,viewPoint,reply,links,show,credit
           practice?<><Users size={17}/>Five fictional speakers · Tap one to read their arguments.</>:
           <><Users size={17}/>{plural(members.length,'participant')} · Last shared positions</>}
       </div>
+      {canPreview&&<button className="toggle-starters" onClick={preview.begin} disabled={preview.busy}>
+        <Play size={15}/>{preview.busy?'Changing sides…':'Replay example moves'}
+      </button>}
+      {continuation&&!!members.length&&<button className="toggle-starters" aria-pressed={withExamples} onClick={()=>include(!withExamples)}>
+        <Users size={16}/>{withExamples?'Hide example speakers':'Show example speakers'}
+      </button>}
     </div>
     <div className="floor-stories">
       <section className="stage-arguments">
@@ -286,7 +301,7 @@ export function LiveSpectrum({room,choose,open,viewPoint,reply,links,show,credit
         {recentPoints.slice(0,practice?undefined:4).map(p=><article key={p.id}>
           <button className="statement-author" onClick={()=>open(p.author)}>
             <Person author={p.author}/><b dir="auto">{p.name}{p.mine&&' (you)'}</b>
-            <span className={'s'+p.stance}>{stance(p.stance)} when written</span>
+            <span className={'s'+p.stance}>{p.starter&&'Example · '}{stance(p.stance)} when written</span>
           </button>
           <p className="words" dir="auto">{p.text}</p>
           <div className="post-actions"><button onClick={()=>viewPoint(p)}><Network size={15}/>View on map</button>

@@ -1,0 +1,155 @@
+/* The guide, lobby and practice room all enter the same shared discussion. */
+.join-debate,.tour-invite,.lobby-join,.pace-bar,.pace-choice,.paced-check,
+.catch-author,.catch-move,.catch-replay>span {
+  display:flex; align-items:center; gap:10px;
+}
+.join-debate { flex-shrink:0 }
+.forum .join-debate a {
+  margin:0; font-size:15px; justify-content:center; font-weight:650;
+  min-height:44px; padding:0 18px; gap:8px; color:var(--ink);
+}
+.forum .join-debate .rose-action { color:white }
+.forum .join-debate .rose-action:hover { background:#923158 }
+.forum .join-debate .plain-action:hover { color:var(--accent); border-color:var(--halo) }
+.tour-invite { justify-content:space-between; gap:10px 22px; margin-top:12px }
+.tour-invite strong { color:var(--ink); font-weight:650 }
+.example-tour .tour-content { margin-top:16px }
+.lobby-debate { min-width:0; width:100%; max-width:640px; margin:auto }
+.lobby-join { justify-content:center; font-size:14px; font-weight:620; flex-wrap:wrap; margin:14px 0 0 }
+.lobby-join .join-debate a,.practice-note .join-debate a { font-size:14px; padding:0 14px; min-height:39px }
+.practice-note .join-debate { margin-left:auto }
+.pace-bar {
+  background:var(--sky); border:1px solid var(--edge); border-radius:18px;
+  padding:9px 13px 9px 10px; margin:0 0 14px; flex-wrap:wrap; gap:8px 20px;
+  font-size:14px;
+}
+.pace-choice { gap:5px }
+.pace-bar :is(.pace-choice button,.paced-check button,.here-status,.catch-up) { min-height:39px; gap:7px; font-weight:640; border-radius:11px }
+.pace-choice button { color:var(--muted); padding:0 14px }
+.pace-choice button[aria-pressed=true] { color:var(--green); background:var(--mint) }
+.slow .pace-choice button[aria-pressed=true] { color:var(--iris); background:var(--lavender) }
+.pace-choice button[aria-pressed=false]:hover { color:var(--ink); background:var(--soft) }
+.here-status { display:flex; gap:12px; flex-wrap:wrap }
+.here-status span:first-child { display:inline-flex; gap:8px; align-items:center; color:var(--green) }
+.here-status:hover span:first-child,.paced-check button:hover { text-decoration:underline }
+.pace-bar .here-status span+span,.paced-check span,.pace-bar .pace-hint { color:var(--muted); font-size:14px; font-weight:470 }
+.pace-bar .pace-hint { flex-basis:100%; margin:-1px 6px 2px }
+.present-dot {
+  flex:none; width:8px; height:8px; border-radius:50%; background:var(--green);
+  box-shadow:0 0 0 3px var(--mint); display:inline-block;
+}
+.stage-name .present-dot { width:7px; height:7px; margin:2px 4px 2px 1px }
+.paced-check { gap:13px }
+.paced-check button { color:var(--iris) }
+.pace-bar .catch-up { margin-left:auto; padding:0 12px; font-weight:650; color:var(--accent); background:var(--light) }
+.catch-up b { color:white; min-width:21px; border-radius:15px; background:var(--solid); font-size:13px; padding:1px 5px }
+.pace-bar .catch-up:hover { box-shadow:inset 0 0 0 1px var(--halo) }
+.slow ~ .stance-row { margin-top:15px }
+.thread:has(.slow) .refresh-state::before { display:none }
+.pace-bar button:focus-visible { outline-offset:2px }
+.stage-frame:has(.toggle-starters) { display:flex; flex-direction:column }
+.stage-frame .toggle-starters {
+  margin:-2px auto 8px; color:var(--accent); font-weight:640; font-size:14px; gap:7px; min-height:34px
+}
+.toggle-starters:hover { text-decoration:underline }
+.stage-name { position:relative }
+.catch-list { display:grid; gap:14px; overflow-wrap:anywhere }
+.catch-list>article { border-top:1px solid var(--border); padding:12px 0 0; min-width:0 }
+.catch-list button { min-height:37px; font-size:14px }
+.catch-author { gap:5px; flex-wrap:wrap; width:100%; justify-content:flex-start; font-weight:465; text-align:left }
+.catch-author b { font-weight:690 }
+.catch-author:hover b { color:var(--accent) }
+.catch-author .person-art { width:30px; height:43px }
+.catch-author small { margin-left:auto; color:var(--muted); font-size:13px }
+.catch-move { flex-wrap:wrap; justify-content:space-between; gap:2px 10px }
+.catch-move button { color:var(--accent); gap:6px }
+.catch-replay { margin:6px 0; padding-top:6px }
+.catch-replay>span { font-size:13px; color:var(--muted); margin-bottom:7px; gap:6px }
+.catch-replay .floor.mini { --figure:80px; --row:121px }
+.catch-replay .floor.mini.crowded { --figure:65px; --row:110px; --padding:18px }
+.catch-list p.words { font-size:16px; line-height:1.48; color:var(--ink); margin:8px 0 }
+.catch-list .rose-action { min-height:44px; color:white }
+.catch-list .source-link { color:var(--accent); justify-content:flex-start; text-align:left }
+@media(max-width:1080px){
+  .pace-bar { gap:6px 12px }
+  .here-status span+span { display:none }
+  .lobby-join>span { width:100%; text-align:center }
+  .lobby-join { gap:7px }
+}
+@media(max-width:850px){
+  .lobby-debate { max-width:530px }
+  .tour-invite { flex-wrap:wrap; margin-top:7px }
+  .practice-note .join-debate { margin:0 }
+  .pace-bar { padding:8px; border-radius:15px }
+  .pace-choice button { padding:0 11px }
+  .paced-check span { font-size:13px }
+  .pace-bar .pace-hint { font-size:13px; line-height:1.38 }
+  .paced-check { order:1; flex-basis:100%; justify-content:space-between; margin:0 5px }
+  .pace-bar .pace-hint { order:2 }
+}
+@media(max-width:570px){
+  .join-debate { width:100%; gap:8px }
+  .forum .join-debate a { min-height:41px; padding:0 10px; flex:1; font-size:14px; gap:5px }
+  .tour-invite { gap:9px }
+  .lobby-join { margin-top:10px }
+  .lobby-join>span { font-size:13px }
+  .pace-choice { gap:2px }
+  .pace-choice button { padding:0 9px; min-height:38px; font-size:14px }
+  .pace-bar .here-status { margin-left:auto; padding-inline:3px; font-size:13px }
+  .pace-bar .catch-up { padding:0 9px; font-size:13px }
+  .pace-bar:not(.slow):has(.catch-up) .here-status { order:1; flex-basis:100%; min-height:26px }
+  .pace-bar .here-status span+span { font-size:13px }
+  .pace-bar .pace-hint { margin:0 4px 2px }
+  .pace-bar .paced-check { margin:0 4px }
+  .paced-check button { min-height:34px }
+  .pace-bar { gap:4px; padding:6px 7px; margin-bottom:10px }
+  .stage-name .present-dot { position:absolute; width:7px; height:7px; top:-3px; right:2px; margin:0; box-shadow:0 0 0 2px var(--paper) }
+  .catch-replay .floor.mini { --figure:66px; --row:110px; --padding:18px }
+  .catch-list .mini .lane-label { font-size:10px }
+  .catch-list .mini .stage-name { font-size:11px; padding-inline:4px }
+}
+@media(max-width:390px){
+  .pace-choice button { font-size:13px; padding:0 7px; gap:4px }
+  .pace-bar:has(.catch-up) .pace-choice svg,.catch-up>svg { display:none }
+  .pace-bar .pace-hint { font-size:13px }
+  .pace-bar .catch-up { gap:5px; padding:0 7px }
+  .paced-check span { font-size:12px }
+  .paced-check { gap:4px }
+}
+@media(max-width:350px){
+  .pace-choice svg { display:none }
+  .pace-bar .paced-check { flex-wrap:wrap; justify-content:center; gap:0 12px }
+  .tour-invite p { text-wrap:balance }
+}
+
+.stage-controls { display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end }
+.stage-controls:empty { display:none }
+.stage-controls .join-position { color:var(--accent); background:var(--tint); border-color:var(--halo) }
+.back-to-guide { font-weight:630 }
+.back-to-guide:hover { color:var(--accent) }
+.tour-buttons .join-debate { display:none }
+@media(max-width:850px) {
+  .tour-invite.final-step .join-debate { display:none }
+  .tour-buttons.final-step { flex-wrap:wrap; gap:6px }
+  .tour-buttons.final-step .join-debate { display:flex; flex-basis:100%; gap:6px }
+  .tour-buttons.final-step .join-debate a { flex:1 }
+  .tour-buttons.final-step>button { min-height:35px; font-size:14px }
+  .tour-buttons.final-step .next-step { box-shadow:none; color:var(--accent); background:var(--tint) }
+  .tour-buttons.final-step .prev-step { border:none; box-shadow:none }
+  .stage-controls { flex-shrink:0; flex-direction:column; align-items:stretch }
+  .stage-frame:has(.toggle-starters) .stage-name i { text-align:center }
+}
+@media(max-width:570px) {
+  .back-to-guide { font-size:13px }
+  .stage-controls .join-position { font-size:13px; padding-inline:8px }
+  .stage-controls .join-position svg { display:none }
+  .thread-tools { column-gap:12px }
+  .stage-name .present-dot { background:#12795a }
+  .pace-bar .paced-check button { min-height:34px }
+  .stage-title .stage-controls { gap:5px }
+}
+@media(max-width:350px) {
+  .stage-title .stage-controls { width:100%; flex-direction:row }
+  .stage-controls .plain-action.replay { flex:1; padding-inline:3px }
+  .forum .back-to-guide svg { display:none }
+}

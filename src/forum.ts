@@ -5,13 +5,16 @@ export type Kind = keyof typeof kindNames
 export type Post = {
   id:string, name:string, author:string, text:string, parents:string[], kind:Kind,
   stance:number, created:number, removed:boolean, mine:boolean, starter:boolean
+  // New contributions share the revision of any move made while posting.
+  // Starters, older records and hidden points don't have this field.
+  revision?:number
 }
 // Revisions order movement even when two writes have the same timestamp.
 // inspiredBy is the ID of the specific point the participant chose to credit.
 export type Move = {author:string,from:number,to:number,created:number,revision:number,inspiredBy?:string}
 export type Room = {
   id:string, prompt:string, posts:Post[], host:boolean, locked:boolean, revision:number,
-  members:{author:string,name:string,stance:number,mine:boolean}[]
+  members:{author:string,name:string,stance:number,mine:boolean,joinedRevision?:number}[]
   moves?:Move[]
 }
 type Voice = {name:string,stance:number,inspiredBy?:string}
@@ -37,9 +40,14 @@ export const featuredRooms = [
     opening('d1',-1,'I worry that hearings will delay emergency grants.','agree','a'),
     opening('b1',1,'A rent deposit could be mistaken for income. I think a second look at the lease would catch errors like that.'),
     opening('e',2,'Even when an algorithm gets the facts right, I deserve a chance to explain my situation to somebody who can change the outcome.'),
+    opening('c1',0,'My rent is due Friday. If I ask for a hearing today, when would someone actually get to my file?','question','e'),
+    opening('a2',-2,'Felix, imagine the reviewer has three minutes per appeal and sees the algorithm’s verdict first. Would they even open the lease?','challenge','b1'),
+    opening('b',-1,'I used to favor hearings. But if reviewers just approve the software’s decisions, an independent audit could help more people.','agree','a2'),
+    opening('e2',2,'An audit might catch the mistake for next year’s applicants. Who can reverse my denial in time to keep my apartment?','challenge','b'),
     opening('c',0,'Would the hearing be free, and could I get help while I wait for a decision? Both would change my answer.','question','a'),
-    opening('b',-1,'I used to favor hearings. But if reviewers just approve the software’s decisions, an independent audit could help more people.','challenge','b1'),
     opening('d',1,'Noor’s question changed my mind. If the city pays temporary benefits during the appeal, we could guarantee a hearing without risking a family’s rent.','bridge','a','c'),
+    opening('e3',2,'I’d take Jay’s temporary payment and still want Felix’s audit. One keeps me housed this month. The other could stop my neighbors getting the same bad decision.','bridge','d','b'),
+    opening('a3',-2,'Suppose the city has one grant left. Does it go to a family waiting for a hearing or to the next family in line?','challenge','d'),
   ]},
   {id:'archive',topic:'Memory & consent',prompt:'A truth commission should open its archives even if some witnesses object.',posts:[
     opening('a',-2,'Testimony offered in confidence should stay confidential. Who would come forward next time if we broke that promise?'),

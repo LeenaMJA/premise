@@ -18,7 +18,7 @@ export class RoomError extends Error {
 
 // The actor is a server-side credential digest. Only random, room-specific
 // author IDs are public. Ignore the client when determining authorship.
-type Member = { actor: string, author: string, name: string, stance: number }
+type Member = { actor: string, author: string, name: string, stance: number, joinedRevision?: number }
 // Keep the submitted source ID private on the post to distinguish retries from
 // ID collisions even after the corresponding move has left the history.
 type Contribution = Omit<Post, 'name' | 'mine' | 'starter'> & { reports: string[], inspiredBy?: string }
@@ -115,23 +115,53 @@ function initial(id: string): State {
   return { prompt:featured.prompt, owner:null, locked:false, members:[], examples:featured.posts, posts:[] }
 }
 
+// The original public debate pinned seven of the twelve points. Felix's
+// response used to refer to his own earlier point, before Leah's reply was
+// included. Only expand that precise edition, keeping all existing point IDs.
+const appeals = featuredRooms.find(room => room.id === 'appeals')!
+const originalOpening = ['a','d1','b1','e','c','b','d'].map(id => {
+  const point = appeals.posts.find(p => p.id === id)!
+  return id === 'b' ? {...point, kind:'challenge' as const, parents:['b1']} : point
+})
+
+function matchesStarter(point: Post, expected: Post) {
+  const keys = Object.keys(expected) as (keyof Post)[]
+  return Object.keys(point).length === keys.length && keys.every(key =>
+    key === 'parents' ? JSON.stringify(point.parents) === JSON.stringify(expected.parents) : point[key] === expected[key])
+}
+
+function restore(id: string, body: string): State {
+  const state: State = JSON.parse(body)
+  if (id === appeals.id && state.owner === null && state.prompt === appeals.prompt &&
+    state.examples.length === originalOpening.length && state.examples.every((p,i) => matchesStarter(p,originalOpening[i])) &&
+    !state.posts.some(p => appeals.posts.some(s => s.id === p.id))) {
+    // Like a fresh room, reads never write. The next accepted edit persists it.
+    state.examples = appeals.posts
+  }
+  return state
+}
+
 function visible(post: Contribution, actor: string): boolean {
   return !post.removed && !post.reports.includes(actor)
 }
 
 function present(id: string, revision: number, state: State, actor: string): Room {
-  const members = state.members.map(m => ({ author:m.author, name:m.name, stance:m.stance, mine:m.actor === actor }))
+  const members = state.members.map(m => ({
+    author:m.author, name:m.name, stance:m.stance, mine:m.actor === actor,
+    ...(m.joinedRevision === undefined ? {} : {joinedRevision:m.joinedRevision}),
+  }))
   const authors = new Map(members.map(m => [m.author, m]))
   const posts = state.posts.map((p): Post => {
     const author = authors.get(p.author)!
     const structure = { id:p.id, kind:p.kind, parents:p.parents, starter:false }
     if (!visible(p, actor)) {
-      // A timestamp could link this placeholder to the author of a move.
+      // A timestamp or revision could link this placeholder to the author of a move.
       return { ...structure, created:0, removed:true, name:'', author:'', text:'', stance:0, mine:false }
     }
     return {
       ...structure, created:p.created, removed:false, text:p.text, stance:p.stance, name:author.name,
       author:p.author, mine:author.mine,
+      ...(p.revision === undefined ? {} : {revision:p.revision}),
     }
   })
   const points = [...state.examples, ...posts]
@@ -205,7 +235,7 @@ function change(state: State, actor: string, command: Edit, now: number, nextRev
   }
   if (!member) check(state.members.length < memberLimit, `This discussion has reached ${memberLimit} participants.`, 409)
   if (command.action === 'stance' && member?.name === name && member.stance === stance) return false
-  const participant = member ?? { actor, author:crypto.randomUUID(), name, stance }
+  const participant = member ?? { actor, author:crypto.randomUUID(), name, stance, joinedRevision:nextRevision }
   if (!member) state.members.push(participant)
   else if (member.stance !== stance) {
     // The new stance and transition commit together. A failed write discards both.
@@ -217,7 +247,8 @@ function change(state: State, actor: string, command: Edit, now: number, nextRev
   if (command.action === 'post') {
     const { postId, kind, parents, text } = command
     state.posts.push({
-      id:postId, author:participant.author, text, parents, kind, stance, created:now, reports:[], removed:false, inspiredBy,
+      id:postId, author:participant.author, text, parents, kind, stance, created:now, revision:nextRevision,
+      reports:[], removed:false, inspiredBy,
     })
   }
   return true
@@ -240,7 +271,7 @@ export async function execute(store: RoomStore, actor: string, raw: Command, now
     }
     const { id } = command
     const row = await store.read(id)
-    const room: State = row ? JSON.parse(row.body) : initial(id)
+    const room = row ? restore(id,row.body) : initial(id)
     const revision = row?.revision ?? 0
     if (command.action === 'read' || !change(room, actor, command, now, revision + 1)) return present(id, revision, room, actor)
     if (await store.write(id, revision, JSON.stringify(room))) return present(id, revision + 1, room, actor)

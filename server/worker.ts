@@ -11,6 +11,9 @@ interface Database {
   batch(statements:Statement[]):Promise<{meta:{changes:number}}[]>
 }
 
+const leaseMs=30_000
+const renewAfterMs=10_000
+
 export function repository(db:Database):Repository {
   return {
     read:id=>db.prepare('SELECT revision, body FROM rooms WHERE id = ?').bind(id).first(),
@@ -26,6 +29,26 @@ export function repository(db:Database):Repository {
         db.prepare('INSERT INTO quotas(key,used,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET used=used+1 WHERE used < ?').bind(key,expires,max),
       ])
       return change.meta.changes===1
+    },
+    async here(id,now,author) {
+      const row=await db.prepare(
+        'SELECT json_group_array(author) AS active, MAX(CASE WHEN author=? THEN expires END) AS lease '+
+        'FROM presence WHERE room=? AND expires>?'
+      ).bind(author??null,id,now).first<{active:string,lease:number|null}>()
+      const active:string[]=JSON.parse(row?.active??'[]')
+      const expires=now+leaseMs
+      // Readers and duplicate tabs usually stop at one read. Recheck the
+      // renewal window on conflict so simultaneous heartbeats cannot churn.
+      if(author && (!row?.lease || row.lease<=expires-renewAfterMs)) {
+        await db.batch([
+          db.prepare('DELETE FROM presence WHERE rowid IN (SELECT rowid FROM presence WHERE expires<=? LIMIT 64)').bind(now),
+          db.prepare('INSERT INTO presence(room,author,expires) VALUES (?,?,?) '+
+            'ON CONFLICT(room,author) DO UPDATE SET expires=excluded.expires WHERE presence.expires<=?')
+            .bind(id,author,expires,expires-renewAfterMs),
+        ])
+        if(!row?.lease)active.push(author)
+      }
+      return active
     }
   }
 }

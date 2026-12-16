@@ -1,7 +1,10 @@
 import {execute,RoomError,type RoomStore} from './rooms.ts'
 import type {Command} from '../src/forum.ts'
 
-export type Repository = RoomStore & {permit(key:string,max:number,expires:number,now:number):Promise<boolean>}
+export type Repository = RoomStore & {
+  permit(key:string,max:number,expires:number,now:number):Promise<boolean>
+  here(id:string,now:number,author?:string):Promise<string[]>
+}
 const enc = new TextEncoder()
 export async function hash(text:string) {
   const digest = await crypto.subtle.digest('SHA-256',enc.encode(text))
@@ -30,7 +33,7 @@ async function parse(req:Request) {
 }
 
 export async function api(req:Request,store:Repository) {
-  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
+  const headers:Record<string,string>={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
   try {
     if(req.method!=='POST') throw new RoomError(405,'A POST request is required.')
     const origin=req.headers.get('origin')
@@ -51,6 +54,16 @@ export async function api(req:Request,store:Repository) {
       if(!allowed) throw new RoomError(429,creating?'Room creation limit reached. Try again next hour.':'Too many updates. Try again in a minute.')
     }
     const room=await execute(store,actor,command)
+    // Presence is opt-in, separate from the room revision, and can change
+    // even when there is no new conversation body to return.
+    const live=req.headers.get('x-room-live')
+    if(command.action==='read' && (live==='1'||live==='join')) {
+      const self=live==='join'?room.members.find(m=>m.mine)?.author:undefined
+      const here=new Set(room.members.length?await store.here(room.id,Date.now(),self):[])
+      // Return only public IDs already in the caller's snapshot. This also
+      // caps the compact JSON header at 400 UUIDs (15,601 bytes).
+      headers['X-Room-Here']=JSON.stringify(room.members.filter(m=>here.has(m.author)).map(m=>m.author))
+    }
     const known=req.headers.get('x-room-revision')
     if(command.action==='read' && known===String(room.revision))
       return new Response(null,{status:204,headers})

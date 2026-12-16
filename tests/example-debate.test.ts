@@ -18,9 +18,7 @@ test('the complete example matches the five lobby speakers and keeps every contr
   assert.deepEqual(exampleRoom.members,examplesFor(opening.posts))
   assert.ok(exampleRoom.posts.every(p=>p.starter&&!p.mine&&!p.removed&&p.created===0))
   assert.deepEqual(new Set(exampleRoom.posts.map(p=>p.kind)),new Set(Object.keys(kindNames)))
-  for(const original of opening.posts){
-    assert.equal(exampleRoom.posts.find(p=>p.id===original.id)?.text,original.text)
-  }
+  assert.deepEqual(exampleRoom.posts,opening.posts)
 })
 
 test('each chapter adds only its own arguments and every connection points to earlier posts',()=>{
@@ -32,6 +30,7 @@ test('each chapter adds only its own arguments and every connection points to ea
     assert.deepEqual(room.members.map(m=>m.author),cast)
     assert.deepEqual(room.posts.slice(0,seen.size).map(p=>p.id),[...seen])
     const added=room.posts.slice(seen.size)
+    assert.equal(added.at(-1)?.id,chapter.through)
     assert.ok(chapter.postIds.length>=1&&chapter.postIds.length<=2)
     assert.ok(chapter.postIds.every(id=>added.some(p=>p.id===id)))
     for(const post of added){
@@ -73,9 +72,9 @@ test('revisiting a chapter restores its original snapshot and never edits the pu
   copy.members[0].stance=0
   copy.moves![0].to=2
   assert.deepEqual(exampleAt(last),exampleRoom)
-  assert.deepEqual(opening.posts.map(p=>p.id),['a','d1','b1','e','c','b','d'])
+  assert.deepEqual(opening.posts.map(p=>p.id),['a','d1','b1','e','c1','a2','b','e2','c','d','e3','a3'])
   assert.deepEqual(opening.posts[1].parents,['a'])
-  assert.deepEqual(opening.posts.find(p=>p.id==='b')?.parents,['b1'])
+  assert.deepEqual(opening.posts.find(p=>p.id==='b')?.parents,['a2'])
   assert.deepEqual(exampleAt(0).moves,[])
   for(const invalid of [-1,1.5,NaN,chapters.length]){
     assert.throws(()=>exampleAt(invalid),RangeError)

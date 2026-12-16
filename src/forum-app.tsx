@@ -20,12 +20,16 @@ import {Person} from './Person.tsx'
 import {ConversationGraph} from './ConversationGraph.tsx'
 import {anotherView,kindNames,stanceNames,featuredRooms,type Post,type Room,type Command,type Kind} from './forum.ts'
 import {recent,remember,send,temporary} from './room-client.ts'
+import {readRoute,roomHash} from './room-activity.ts'
+import {DiscussionPace,JoinDebate} from './DiscussionPace.tsx'
+import {useDiscussion} from './use-discussion.ts'
 import './styles.css'
 import './home.css'
 import './forum.css'
 import './live-spectrum.css'
 import './influence.css'
 import './example-tour.css'
+import './discussion-pace.css'
 
 const icons={point:MessageCircle,agree:Plus,question:MessageCircleQuestion,challenge:Split,bridge:GitMerge}
 const hints={
@@ -86,13 +90,16 @@ function Lobby({create}:{create:()=>void}){
         <div>
           <div className="eyebrow"><MessagesSquare size={18}/> Discussion rooms</div>
           <h1>Where do you <em>stand?</em></h1>
-          <p>Watch a debate unfold, see which arguments change minds and try a reply in private. Or start a room with friends.</p>
+          <p>Follow five speakers through a debate, then take a position of your own. Join others live or reply whenever you like.</p>
           <div className="lobby-actions">
             <a className="rose-action" href="#example"><BookOpen size={18}/>Try the full example</a>
             <button className="plain-action" onClick={create}><Plus size={18}/>Start a room</button>
           </div>
         </div>
-        <SpectrumPreview/>
+        <div className="lobby-debate">
+          <SpectrumPreview/>
+          <div className="lobby-join"><span>Continue with real people</span><JoinDebate/></div>
+        </div>
       </div>
     </section>
     <section className="forum-width lobby-grid">
@@ -141,7 +148,7 @@ function Spectrum({value,room,onChoose,form=false}:{value?:number,room:Room,onCh
 }
 
 type Compose = {target?:Post,position?:number,onlyStance?:boolean,bridge?:boolean,inspiredBy?:string}
-function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,close:()=>void,submit:(cmd:Command)=>Promise<void>}){
+function ComposeDialog({room,later,config,close,submit}:{room:Room,later:boolean,config:Compose,close:()=>void,submit:(cmd:Command)=>Promise<void>}){
   const me=room.members.find(m=>m.mine)
   const target=config.target
   const practice=room.id===exampleRoom.id
@@ -202,7 +209,7 @@ function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,clos
           <small>{text.length} / 600</small>
         </label>
       </>}
-      {practice?<p>Only you can see your practice changes. Leaving or reloading clears them.</p>:<p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name, position and position changes are shared. Avoid personal information and discuss the idea respectfully.</p>}
+      {practice?<p>Only you can see your practice changes. Leaving or reloading clears them.</p>:<p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name, positions and replies stay in the room. {!later&&'Live participants can see when you’re here. '}Avoid personal information.</p>}
       {error&&<p role="alert">{error}</p>}
       <button className="rose-action" disabled={busy||needMove||room.locked||!name.trim()||position===undefined||(!stanceOnly&&!text.trim())||(kind==='bridge'&&!second)}>
         {busy?'Saving…':room.locked?'Room closed':stanceOnly?'Save position':target?'Post reply':'Post point'} <Send size={16}/>
@@ -211,10 +218,10 @@ function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,clos
   </Dialog>
 }
 
-function CopyInvite({room}:{room:Room}){
+function CopyInvite({room,later}:{room:Room,later:boolean}){
   const [copied,set]=useState(false)
   async function copy(){
-    const address=location.origin+'/#room/'+room.id
+    const address=location.origin+'/'+roomHash(room.id,later)
     try {
       await navigator.clipboard.writeText(address)
       set(true)
@@ -225,14 +232,10 @@ function CopyInvite({room}:{room:Room}){
 }
 
 type Approval={title:string,body:string,cmd:Command}
-function Thread({id}:{id:string}) {
+function Thread({id,later}:{id:string,later:boolean}) {
   const practice=id===exampleRoom.id
   const [tour,guide]=useState(practice)
   const [resetting,reset]=useState(false)
-  const [room,show]=useState<Room|undefined>(practice?exampleRoom:undefined)
-  const revision=useRef(practice?exampleRoom.revision:-1)
-  const [error,fail]=useState('')
-  const [retry,setRetry]=useState(0)
   const [view,setView]=useState<'spectrum'|'map'|'list'>('spectrum')
   const list=view==='list'
   const stage=view==='spectrum'
@@ -248,34 +251,7 @@ function Thread({id}:{id:string}) {
   const [notice,announce]=useState('')
   const panel=useRef<HTMLElement>(null)
 
-  function update(next:Room) {
-    if(next.revision<=revision.current)return
-    revision.current=next.revision
-    show(next)
-  }
-
-  useEffect(()=>{
-    if(practice)return
-    let active=true,running=false
-    const poll=async()=>{
-      if(running || document.hidden)return
-      running=true
-      try{
-        const next=await send({action:'read',id},revision.current)
-        if(!active)return
-        if(next){
-          if(revision.current===-1)remember(next)
-          update(next)
-        }
-        fail('')
-      }catch(err){if(active)fail(message(err))}
-      finally{running=false}
-    }
-    void poll()
-    const timer=setInterval(poll,stage?2200:4500)
-    document.addEventListener('visibilitychange',poll)
-    return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',poll)}
-  },[id,retry,stage,practice])
+  const {room,update,restorePractice,error,refresh,here,checked,checking,read,markRead}=useDiscussion(id,later,stage)
 
   useEffect(()=>{
     if(room)document.title=(practice?'Example debate':short(room.prompt,74))+' · Premise'
@@ -302,7 +278,6 @@ function Thread({id}:{id:string}) {
     // through to a real room or writes to the browser's room history.
     const next=practice?practiceUpdate(room!,cmd):await send(cmd)
     update(next)
-    fail('')
     if(cmd.action==='post'){
       filterBy('')
       select(cmd.postId)
@@ -320,7 +295,7 @@ function Thread({id}:{id:string}) {
     }
   }
 
-  const warning=error&&<div className="sync-error" role="alert">{error}<button className="plain-action" onClick={()=>setRetry(retry+1)}><RefreshCw size={16}/>Retry</button></div>
+  const warning=error&&<div className="sync-error" role="alert">{error}<button className="plain-action" onClick={refresh}><RefreshCw size={16}/>Retry</button></div>
   if(!room)return <main className="waiting"><a href="#home"><ArrowLeft size={16}/> All rooms</a>{warning||<p role="status">Opening discussion…</p>}</main>
   function switchExample(guided:boolean){
     guide(guided)
@@ -363,7 +338,7 @@ function Thread({id}:{id:string}) {
   const replies=chosen?posts.filter(p=>p.parents.includes(chosen.id)):[]
   const parents=chosen?posts.filter(p=>chosen.parents.includes(p.id)):[]
   const alternative=anotherView(posts,selected,me?.stance)
-  const invitation=practice&&!posts.some(p=>p.mine)?posts.find(p=>p.id==='a3'):undefined
+  const invitation=(practice||room.id==='appeals')&&!locked&&!posts.some(p=>p.mine)?posts.find(p=>p.id==='a3'):undefined
   const visible=[...posts].reverse().filter(p=>!filter || filter==='mine'&&p.mine ||
     !p.removed&&(p.kind===filter||filter==='position'+p.stance))
   function explore(){
@@ -398,15 +373,20 @@ function Thread({id}:{id:string}) {
           {host&&<button className="plain-action" onClick={()=>ask({
             title:locked?'Reopen room':'Close room',body:locked?'People with the link can participate again.':'Everyone can still read. New points and position changes will pause until you reopen the room.',
             cmd:{action:'lock',id,locked:!locked}})}>{locked?<UnlockKeyhole size={16}/>:<LockKeyhole size={16}/>}{locked?'Reopen':'Close room'}</button>}
-          <CopyInvite room={room}/>
+          {id==='appeals'&&<a className="back-to-guide" href="#example"><BookOpen size={16}/>Guide</a>}
+          <CopyInvite room={room} later={later}/>
         </div></>}
       </div>
       {practice&&<div className="practice-note">
         <span><GraduationCap size={19}/><strong>Private practice</strong></span>
-        <p>Five fictional speakers. Your changes clear when you leave or reload.</p>
-        <a href="#room/appeals"><Globe2 size={15}/>Join public discussion</a>
+        <p>Your edits stay private and clear when you leave or reload.</p>
+        <JoinDebate/>
       </div>}
       <h1 dir="auto">{prompt}</h1>
+      {!practice&&<DiscussionPace room={room} later={later} credits={credits} here={here}
+        offline={!!error} checking={checking} checked={checked} refresh={refresh}
+        open={showAuthor} show={inspectCredit} viewPoint={onMap} reply={startReply}
+        people={()=>people(true)} read={read} markRead={markRead}/>}
       {!stage&&<div className="stance-row">
         <div><strong>{me?'Your position':'Where do you stand?'}</strong>
           <small>{locked?'Room closed':me?stanceNames[me.stance+2]+' · Change anytime':'Choose to join the spectrum'}</small>
@@ -423,10 +403,10 @@ function Thread({id}:{id:string}) {
       </div>
       {invitation?<button className="another-view" onClick={()=>startReply(invitation)}><Reply size={16}/>Answer Leah’s question</button>:
         alternative&&<button className="another-view" onClick={explore} title={me?'Find a position different from yours':'Read another perspective'}><Split size={16}/>{me?'Different position':'Next perspective'}</button>}
-      <span className={'refresh-state'+(error?' paused':'')} role="status">{notice|| (practice?count(posts.filter(p=>!p.removed).length,'point')+' · Only you can see your edits':error?'Reconnecting':locked?'Read only':count(posts.filter(p=>!p.starter&&!p.removed).length,'point')+' · Updates automatically')}</span>
+      <span className={'refresh-state'+(error?' paused':'')} role="status">{notice|| (practice?count(posts.filter(p=>!p.removed).length,'point')+' · Only you can see your edits':error?'Reconnecting':locked?'Read only':count(posts.filter(p=>!p.starter&&!p.removed).length,'point')+(later?'':' · Updates automatically'))}</span>
       <button className="rose-action" disabled={locked} onClick={()=>compose({})}><PencilLine size={17}/>{locked?'Room closed':'Add a point'}</button>
     </div>
-    {stage?<LiveSpectrum room={room} links={credits} credit={credit} show={inspectCredit} choose={position=>compose({onlyStance:true,position})}
+    {stage?<LiveSpectrum room={room} later={later} here={here} links={credits} credit={credit} show={inspectCredit} choose={position=>compose({onlyStance:true,position})}
       open={showAuthor} viewPoint={onMap} reply={startReply}/>:<div className="conversation">
       <div className="room-stage">
         {!list?<ConversationGraph locked={locked} prompt={prompt} posts={posts} selected={selected} onSelect={inspect} onReply={openReply}/>
@@ -491,13 +471,12 @@ function Thread({id}:{id:string}) {
     {person&&<AuthorDialog key={person.author} links={credits} credit={credit} show={inspectCredit} member={person} posts={posts} moves={room.moves??[]} close={()=>selectAuthor(undefined)}
       viewPoint={onMap} reply={locked?undefined:post=>{selectAuthor(undefined);startReply(post)}}
       change={person.mine&&!locked?()=>{selectAuthor(undefined);compose({onlyStance:true})}:undefined}/>}
-    {composer&&<ComposeDialog config={composer} room={room} close={()=>compose(undefined)} submit={submit}/>}
+    {composer&&<ComposeDialog config={composer} room={room} later={later} close={()=>compose(undefined)} submit={submit}/>}
     {resetting&&<Dialog title="Reset this example?" close={()=>reset(false)}>
       <div className="dialog-copy">
         <p>This clears your practice points and position and starts the guide again. The original debate stays intact.</p>
         <button className="rose-action" onClick={()=>{
-          show(exampleRoom)
-          revision.current=exampleRoom.revision
+          restorePractice()
           reset(false)
           switchExample(true)
         }}>Reset example</button>
@@ -514,8 +493,8 @@ function Thread({id}:{id:string}) {
       </div>
     </Dialog>}
     {participants&&<Dialog title="Participants" close={()=>people(false)}>
-      <div className="dialog-copy"><p>Current positions from people who joined this room. Nicknames are unverified and can be shared by different people.</p>
-        {members.map(m=><button className="person member-link" key={m.author} onClick={()=>showAuthor(m.author)}><Person author={m.author}/><b>{m.name}{m.mine&&' (you)'}</b><span>{stanceNames[m.stance+2]}</span><ArrowRight size={15}/></button>)}
+      <div className="dialog-copy"><p>These are the last positions people shared. {!later&&'A green dot means they had this room open in Live within the last 30 seconds. '}Nicknames are unverified.</p>
+        {members.map(m=><button className="person member-link" key={m.author} onClick={()=>showAuthor(m.author)}><Person author={m.author}/>{here.includes(m.author)&&<i className="present-dot" aria-label="Here live"/>}<b>{m.name}{m.mine&&' (you)'}</b><span>{stanceNames[m.stance+2]}</span><ArrowRight size={15}/></button>)}
         {!members.length&&<p>No one has taken a position yet.</p>}
       </div>
     </Dialog>}
@@ -523,16 +502,24 @@ function Thread({id}:{id:string}) {
 }
 
 function App(){
-  const route=()=>location.hash==='#example'?exampleRoom.id:location.hash.startsWith('#room/')?location.hash.slice(6):''
-  const [id,go]=useState(route)
+  const route=()=>readRoute(location.hash)
+  const [{id,later},go]=useState(route)
   const [dark,theme]=useState(()=>{try{return localStorage.getItem('premise.theme')==='dark'}catch{return false}})
   const [modal,set]=useState<'new'|'help'|null>(null)
   const view=useRef<HTMLDivElement>(null)
   useEffect(()=>{
-    const change=()=>{go(route());set(null);view.current?.scrollTo(0,0);document.title='Premise · Discussion rooms'}
+    const change=()=>{
+      const next=route()
+      go(next)
+      set(null)
+      if(id!==next.id){
+        view.current?.scrollTo(0,0)
+        document.title='Premise · Discussion rooms'
+      }
+    }
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
-  },[])
+  },[id])
   useEffect(()=>{
     document.documentElement.dataset.theme=dark?'dark':'light'
     try{localStorage.setItem('premise.theme',dark?'dark':'light')}catch{ /* optional */ }
@@ -545,24 +532,29 @@ function App(){
       <button className="round" aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>theme(!dark)}>{dark?<Sun size={20}/>:<Moon size={20}/>}</button>
     </div></header>
     {temporary&&id!==exampleRoom.id&&<div className="sync-error">This browser blocks storage. You’ll lose author and host controls when you reload.</div>}
-    {id?<Thread key={id} id={id}/>:<Lobby create={()=>set('new')}/>}
+    {id?<Thread key={id} id={id} later={later}/>:<Lobby create={()=>set('new')}/>}
     {modal==='new'&&<NewRoom close={()=>set(null)}/>}
-    {modal==='help'&&id===exampleRoom.id&&<Dialog title="Try a debate in private" close={()=>set(null)}>
+    {modal==='help'&&id===exampleRoom.id&&<Dialog title="Join the example debate" close={()=>set(null)}>
       <div className="dialog-copy">
         <p>Use Next step to see how the discussion unfolds. Select a speaker or a connection to read the argument behind a move.</p>
-        <p>Open the full debate to pick a position, write a reply or connect two points. Once you have a position, try This changed my mind on another speaker’s argument.</p>
-        <p>Practice changes are visible only to you and disappear when you leave or reload. Joining the public discussion opens a separate room with no practice edits.</p>
+        <p>Choose Join live to see people move as they respond, or At your pace to check in later. Both open the same public discussion with all 12 starting arguments.</p>
+        <JoinDebate/>
+        <p>Choose private practice to pick a position, write a reply or connect two points. Once you have a position, try This changed my mind on another speaker’s argument.</p>
+        <p>Practice changes are visible only to you and disappear when you leave or reload. Your practice edits never carry over into the public discussion.</p>
       </div>
     </Dialog>}
     {modal==='help'&&id!==exampleRoom.id&&<Dialog title="How discussion rooms work" close={()=>set(null)}>
       <div className="dialog-copy">
         <a className="help-example" href="#example"><BookOpen size={17}/>Try the full example</a>
+        <h3>One conversation, two speeds</h3>
+        <p>Live checks for moves every few seconds. A green dot marks a participant active in Live within 30 seconds. At your pace waits for you to check for updates, save an edit or reopen the room. Either way, your points and position stay in the same discussion.</p>
+        <p>Catch up lists other people’s new contributions and moves in this browser. Replay a move, follow a credit, or reply. Mark as read clears the list for this room.</p>
         <h3>Read first or pick a position</h3>
         <p>Choose a spot, then a nickname. Select a person to read their arguments and see what they thought when they wrote each one. Switch spots whenever you like. The spectrum shows everyone who took a position, including people who have since left.</p>
         <h3>Show what changed your mind</h3>
         <p>Once you have a position, select This changed my mind on someone else’s argument, or choose an argument when moving. Credit is optional and visible to the room. The line runs from the writer to the person who moved. Select it to read the exact point. Use the controls below the spectrum to revisit earlier connections.</p>
         <h3>Write in connected points</h3>
-        <p>Add a point to the main statement, or reply to a point. Use Bridge to connect two ideas with your own explanation. After you choose a position, use Different position to find another viewpoint. If no other participant has shared one, it shows a labeled example when available. The graph and list refresh every few seconds.</p>
+        <p>Add a point to the main statement, or reply to a point. Use Bridge to connect two ideas with your own explanation. After you choose a position, use Different position to find another viewpoint. If no other participant has shared one, it shows a labeled example when available.</p>
         <h3>Know who can read it</h3>
         <p>Open discussions are public. Unlisted rooms are accessible to anyone with the link. Nicknames, positions, points and the last 40 position changes are shared in the room. Replay shows up to five recent moves. Examples are fictional. Private maps stay in your browser.</p>
         <h3>Keep it respectful</h3>

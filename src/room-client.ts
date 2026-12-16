@@ -25,18 +25,41 @@ export function remember({id,prompt}:Room) {
   if(!/^[a-f0-9]{32}$/.test(id))return
   try {localStorage.setItem('premise.rooms.recent',JSON.stringify([{id,prompt},...recent().filter(r=>r.id!==id)].slice(0,12)))}catch{ /* session only */ }
 }
-export async function send(command:Command):Promise<Room>
-export async function send(command:Command,revision:number):Promise<Room|null>
-export async function send(command:Command,revision?:number) {
+type Check={revision:number,live?:'1'|'join',signal?:AbortSignal}
+
+export async function send(command:Command):Promise<Room>{
+  const {room}=await request(command)
+  if(!room)throw new Error('No discussion received. Please try again.')
+  return room
+}
+
+export function readRoom(id:string,options:Check){
+  return request({action:'read',id},options)
+}
+
+async function request(command:Command,options?:Check) {
   const headers=new Headers({'Content-Type':'application/json','X-Room-Key':device.key})
-  if(revision!==undefined)headers.set('X-Room-Revision',String(revision))
+  if(options){
+    headers.set('X-Room-Revision',String(options.revision))
+    if(options.live)headers.set('X-Room-Live',options.live)
+  }
+  const timeout=AbortSignal.timeout(14000)
+  const signal=options?.signal?AbortSignal.any([timeout,options.signal]):timeout
   let response:Response
   try {
     response=await fetch('/api/room',{method:'POST',headers,body:JSON.stringify(command),credentials:'omit',
-      cache:'no-store',signal:AbortSignal.timeout(14000)})
+      cache:'no-store',signal})
   }catch{throw new Error('Could not reach the room. Check your connection and try again.')}
-  if(response.status===204 && revision!==undefined)return null
+  const raw=response.headers.get('X-Room-Here')
+  let here:string[]=[]
+  if(raw){
+    try{
+      const values:unknown=JSON.parse(raw)
+      if(Array.isArray(values))here=values.filter((v):v is string=>typeof v==='string')
+    }catch{ /* presence never blocks the conversation */ }
+  }
+  if(response.status===204 && options)return {room:null,here}
   const body=await response.json().catch(()=>null)
   if(!response.ok || !body?.id) throw new Error(body?.error || 'The discussion service is unavailable. Try again shortly.')
-  return body as Room
+  return {room:body as Room,here}
 }

@@ -93,7 +93,7 @@ export function createLocalServer(db:DatabaseSync, port:number, html:Buffer) {
       }
       if (path !== '/api/room') return res.writeHead(404).end()
       const headers = new Headers()
-      for (const name of ['origin','content-type','x-room-key','x-room-revision']) {
+      for (const name of ['origin','content-type','x-room-key','x-room-revision','x-room-live']) {
         const value = req.headers[name]
         if (typeof value === 'string') headers.set(name,value)
       }

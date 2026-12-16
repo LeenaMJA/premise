@@ -64,5 +64,5 @@ test('fictional speakers use the last visible stance and never duplicate a perso
   assert.equal(cast.length,5)
   assert.deepEqual(cast.map(p=>p.stance).sort((a,b)=>a-b),[-2,-1,0,1,2])
   for(const m of cast)assert.equal(byAuthor(posts,m.author)[0].stance,m.stance)
-  assert.equal(cast.filter(m=>byAuthor(posts,m.author).length===2).length,2)
+  assert.deepEqual(cast.map(m=>byAuthor(posts,m.author).length).sort(),[2,2,2,3,3])
 })

@@ -6,6 +6,7 @@ import {connections,type Connection} from './influence.ts'
 import {AuthorDialog,Floor} from './LiveSpectrum.tsx'
 import {InfluenceDetail,Shift} from './Influence.tsx'
 import {Person} from './Person.tsx'
+import {JoinDebate} from './DiscussionPace.tsx'
 
 function CopyExample(){
   const [copied,set]=useState(false)
@@ -55,7 +56,10 @@ export function ExampleTour({explore}:{explore:OpenDebate}){
     <header className="tour-heading">
       <div className="eyebrow"><BookOpen size={16}/>Guided example <span>·</span> AI &amp; justice</div>
       <h1>{exampleRoom.prompt}</h1>
-      <p>Five fictional speakers. Two changes of mind. <span>Follow the debate, then try your own reply in private.</span></p>
+      <div className={last?"tour-invite final-step":"tour-invite"}>
+        <p>Five fictional speakers start the debate. <strong>Continue it with real people.</strong></p>
+        <JoinDebate/>
+      </div>
     </header>
     <section ref={top} className="tour-content" aria-label="Guided debate">
       <div className="tour-progress">
@@ -64,7 +68,7 @@ export function ExampleTour({explore}:{explore:OpenDebate}){
           {chapters.map((c,i)=><button key={c.title} className={i<=step?'filled':''}
             onClick={()=>go(i)} aria-label={'Step '+(i+1)+', '+c.title} aria-current={i===step?'step':undefined} title={c.title}/>)}
         </div>
-        <button onClick={()=>explore('spectrum')} className="skip-tour"><Eye size={16}/>Open full debate</button>
+        <button onClick={()=>explore('spectrum')} className="skip-tour"><Eye size={16}/>Private practice</button>
       </div>
       <div className="tour-stage">
         <Floor members={room.members} example open={open} link={link} show={show} delayed={!!link} space={step>=2}/>
@@ -89,10 +93,11 @@ export function ExampleTour({explore}:{explore:OpenDebate}){
           })}
         </div>
       </div>
-      <div className="tour-buttons">
+      <div className={'tour-buttons'+(last?' final-step':'')}>
+        {last&&<JoinDebate/>}
         <button className="prev-step plain-action" disabled={step===0} onClick={()=>go(step-1)}><ChevronLeft size={16}/>Back</button>
         <button className="next-step rose-action" onClick={()=>last?explore('spectrum'):go(step+1)}>
-          {last?'Try it yourself':'Next step'}<ChevronRight size={16}/>
+          {last?'Practice privately':'Next step'}<ChevronRight size={16}/>
         </button>
       </div>
     </section>
