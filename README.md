@@ -1,0 +1,181 @@
+# Premise
+
+**[Open Premise on your phone or computer](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
+
+Suppose an algorithm could decide every rent aid application perfectly. Would people still deserve the right to a hearing? Premise lets you test which conclusions depend on accuracy, which rest on dignity, and where an objection changes the result. You supply the reasoning. A deterministic graph follows the arguments you draw.
+
+[![Two independent reasons for human review in the Premise editor](docs/preview.png)](https://leenamja.github.io/premise/)
+
+## Open and share
+
+The public site works without signing in or installing anything. Tap **Share** in the navigation menu to send the website link. Your saved maps stay in this browser. **List** is the starting view on phones. Go to **Map** for the graph.
+
+### Run locally or offline
+
+Open [docs/index.html](docs/index.html) in a browser for an offline copy. The HTML file includes the artwork, fonts, styles and scripts. The public, local server and offline versions have **separate browser storage**.
+
+For a local server, first follow the build steps below or use the prebuilt ZIP. Run `npm start` and open the [local home page](http://127.0.0.1:5173/). On a Mac you can double-click [Start Premise.command](Start%20Premise.command) after building or extracting the ZIP. Keep that Terminal window open and press Ctrl+C to stop the server.
+
+### Bring over an existing map
+
+Open your original file in the same browser and choose **Open workspace** if you're on the home page. Choose **Export → Project with scenarios**. On the website, open [Import project](https://leenamja.github.io/premise/#transfer), choose the JSON file and confirm. This creates a copy including the icons, positions, notes and saved scenarios. Repeat for each map you want to move. The original stays in its browser storage.
+
+### Try it on the home page
+
+Set **AI can misread a case** to **Rejected**. A hearing still has a justification grounded in dignity. Change **People deserve a hearing** to **Undecided** and the conclusion loses both sources of support. Select the conclusion to open a full copy with your choices, including a second prerequisite for error correction and two possible objections. Trying the preview leaves existing maps alone.
+
+**Create a map** starts a new map. **Open workspace** returns to your current map. **My maps** opens the library. The flower logo returns home. Going home and back in the same tab preserves the current workspace's draft and undo stack while you stay on the same project.
+
+### Develop and test
+
+Use Node.js 22.18+ with native TypeScript stripping or Node.js 24 LTS, and npm. From the folder containing this README, run
+
+```sh
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Stop the prebuilt server before using the same port for development. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Refresh after a source edit. The server binds to the loopback interface and rebuilds on each page request. Stop it with Ctrl+C. Set the environment variable `PORT` to change the port.
+
+- `npm test` runs the TypeScript model and JavaScript server tests with Node's built-in test runner.
+- `npm run typecheck` checks the app and tests in strict mode.
+- `npm run build` runs the type check and bundles the single HTML file with esbuild.
+- `npm run pages` also writes the same build to `docs/index.html`. GitHub Pages serves the committed `docs/` directory on the main branch. The static preview image and QR code live beside it.
+
+## Find your way around
+
+- **Map** shows which reasons connect to which claims. Select a card to read it or a numbered connection to see the inputs it requires. Use **Help** for the status guide and keyboard shortcuts.
+- **List** shows the same reasoning in a keyboard-friendly layout with full statements. Phones open here. Switch views at any time using the navigation bar.
+- **Scenarios** lets you try a different set of decisions without touching the map. In the inspector, **Test** finds changes that could affect a claim. **Changes** explains the last reasoning edit.
+- **Add** creates a premise, claim or argument. To change a card’s appearance, use its pencil, open **Card icon** and select one of 20 illustrated symbols. Use the arrow keys to move through the choices and press Enter to close the picker. Save the card to keep your choice.
+
+## Choose a debate
+
+Choose **Examples** in the sidebar, or in the bottom bar on a phone. Each selection creates an independent copy with three saved scenarios.
+
+| Map | What to try |
+| --- | --- |
+| The right to appeal an algorithm | Separate a right to be heard from a chance to fix errors. Weigh both against delays in emergency aid. |
+| The truth commission archive | Compare witness consent, public accountability and what redaction can erase from a historical record. |
+| Public land for a community trust | Test whether long-term affordability justifies a transfer if current tenants or a winter shelter lose out. |
+| Campus shuttle hours | Remove one of two independent routes to a conclusion. |
+| Library lawn garden | Follow a shared premise through multiple branches. A disputed claim about volunteers blocks watering, and a film-night objection challenges the plan. Preview **Summer cover and courtyard films** to see both conflicts change. |
+| Four-day week pilot | Inspect a joint argument that requires both client coverage and staff retention. Test how objections affect the final claim. |
+
+Choose **Library** to find your saved maps. Switch maps, duplicate one or start a new one. Only a map that is closed can be deleted. Deletion requires confirmation and removes its saved scenarios. The title menu also offers rename, examples, a dark or light theme and the support guide.
+
+## 60-second demo
+
+All debates are fictional. Open **The right to appeal an algorithm** from the home page. The three original maps remain available in **Examples → Everyday debates**.
+
+| Time | Action | What to look for |
+| --- | --- | --- |
+| 0–10 s | Select Claim 3 about human review. | A4 **Correcting injustice** and A5 **Procedural dignity** both support it. |
+| 10–25 s | Set “AI can misread a case” to **Rejected**. | A1 needs both an error and the power to reverse it. Claim 1 about correcting a wrongful denial becomes **Unsupported**. |
+| 25–40 s | Open **Changes** and follow **Why did this change?** | A4 drops out. A5 still has the claim that a hearing gives people a voice. Claim 3 stays **Supported**. |
+| 40–50 s | Set “Appeals delay urgent aid” to **Accepted**. | A6 objects while A5 supports. Claim 3 becomes **Contested**. |
+| 50–60 s | Choose **Undo** twice and inspect A1 in **List**. | Both prerequisites are visible together and pass again. |
+
+The Changes panel compares the last reasoning edit with the state immediately before it. Solid rose highlights show changes. A dashed rose outline marks an affected claim that kept its status. Select a row to inspect it. Select **Changes** to return to the comparison.
+
+## Test a conclusion
+
+Select a claim and click **Test this claim**. The panel asks which changes could give that claim a different status. Each result shows the smallest number of changes needed and up to five examples of that size. The arrows cycle through equal-sized examples. **Preview** opens one of them in Scenarios without changing the graph.
+
+For example, in the original shuttle debate a single budget objection can make Claim 3 contested. To make it unsupported, both support routes must fail. One option is to reject the lab-hours and trial-ridership premises together. Turning on the budget objection as well makes it opposed.
+
+The search includes only upstream premises. It flips accepted to rejected and either nonpassing decision to accepted. Rejected and undecided have the same effect on activation, so the search never spends a change switching between them. It enumerates sets of one, two and then three flips in statement order, finishing only whole sizes. Each trial costs the number of upstream statements, arguments and input links including the target claim. A fixed budget of 8,000,000 units bounds dense maps. Every single flip fits at the model limits. The panel reports the number of combinations checked and the largest complete size or an exhaustive result. An absent outcome beyond that range could still be possible. Nothing here measures likelihood, plausibility or evidence quality.
+
+## Compare scenarios
+
+1. Open **Scenarios**. Start a draft, choose a saved tab or use a preview from Test. Change as many premise decisions as you like.
+2. Read the current and draft statuses side by side. **Affected only** includes downstream claims whose status survived. Explanations name the route that stopped or stayed active.
+3. **Save scenario** stores a named set of decisions for this map. Update an existing one or save a separate copy. The pencil renames a scenario. The trash button asks before deleting it.
+4. **Apply to map** commits the entire draft as one undoable edit. **Reset** discards the edits in the selected preview. Unsaved edits stay separate while switching views in this map. Save them before changing projects or reloading.
+
+Each saved scenario holds premise decisions by ID. It uses the current connections, text and notes. New premises retain their current decisions, while missing premises are skipped. A scenario does not freeze the graph structure. To compare different structures, duplicate the map.
+
+## Work with a map
+
+- Press **/** or **⌘/Ctrl+K** to search the current map by wording, notes, source, status or short ID such as P1 or A2. Use the arrow keys and Enter to inspect a result.
+- **All paths** can dim unrelated connections. Filter by activity or polarity, trace upstream requirements, trace downstream consequences, or show both directions through the selection. On a wide screen you can also click a label in the bottom legend to toggle a filter. These filters never change evaluation. Hover over a junction to see its name and any blocking inputs.
+- Choose **Add → Premise** for a decision you control. Choose **Add → Claim** for a conclusion. A claim can also be an input to another argument.
+- Choose **Add → Argument**. Name the reason, select **Support** or **Objection**, select a target claim and check every required input. The form previews whether the argument would be active and shows the target’s status after saving. It warns about a cycle as soon as you select the inputs. You can also drag the small plus on a statement’s right edge to a claim. The editor prefills the input and target. Put jointly required inputs in the same argument. Add another argument for an independent route.
+- Select a numbered junction or its line to inspect an argument. **Edit connections** changes its inputs, target, name or type. The plus buttons in a claim's inspector start an argument for that claim.
+- Expand **Notes & source** on a statement or argument to record a rationale, an open question or an HTTP(S) reference. A small open book beside the status marks an annotated card. Links open only when selected. Notes and URLs are never evaluated.
+- Click a statement to read its full text. Use the pencil on the card or in the inspector to edit it. The inspector trash button asks for confirmation. Deleting a statement removes every incident argument in full. Keeping a partial argument could accidentally weaken its requirements. Other statements remain.
+- Drag cards to move them and drag empty space to pan. Use the wheel, pinch or the bottom controls to zoom. Toggle the minimap with the folded map icon, then click or drag its overview to navigate. Click the percentage for actual size or the fit icon to show the map. **Auto layout** rearranges statements without changing the reasoning.
+- Below 52% zoom, cards switch to an overview with larger icons, short IDs and status symbols. Select a card to inspect it at a readable size. Use **Fit map** to return to the full view.
+- **List** exposes the same decisions, connections and editing controls as the map. Filter for unresolved items, objections, the latest affected items or notes. Use Tab and Shift+Tab to reach controls, Enter or Space to activate buttons, and arrow keys in decision menus. Use the row text to inspect and the pencil to edit. Escape dismisses a dialog or narrow-screen panel. Phones open in List. Ctrl+Z or ⌘Z undoes a map edit. Add Shift to redo.
+
+## Propagation rules
+
+There are two types of statement. A **premise** carries a user decision. A **claim** has a derived status. An **argument** is a directed connection from one or more statements to a single claim, with an explicit support or objection type.
+
+1. An **Accepted** premise passes. **Rejected** records disagreement and **Undecided** records no commitment. Neither passes. Rejecting a premise never creates an objection.
+2. Evaluate in dependency order. An argument is **Active** exactly when **all** its inputs pass. Otherwise it is **Inactive** and has no effect. A plus sign marks a supporting argument, a minus sign marks an objection and dashed lines indicate inactivity.
+3. For each claim, ask separately whether **any** supporting argument is active and whether **any** objection is active. Multiple active arguments never outvote an opposing argument.
+
+| Any active support? | Any active objection? | Claim status | Passes as an input? |
+| --- | --- | --- | --- |
+| Yes | No | Supported | Yes |
+| Yes | Yes | Contested | No |
+| No | Yes | Opposed | No |
+| No | No | Unsupported | No |
+
+Only **Supported** claims pass onward. This conservative choice prevents later reasoning from treating an unresolved conflict as settled. A contested claim retains both sides in the inspector. Opposed and unsupported claims make no assertion of falsehood.
+
+Cycles, including self-links and cycles through inactive objections, are rejected at edit and import time. An error names the loop in arrow order and leaves the previous map intact. To try it, create an objection targeting Claim 1 with Claim 3 as input. The existing Claim 1 → Claim 3 dependency would close the loop. Remove the cyclic input or change the target.
+
+## Data and privacy
+
+The browser stores the map library and its active project under `premise.library.v2` in localStorage. The theme uses `premise.theme`. On first use without a library, the app reads a previous `premise.map.v1` save if present. It leaves that original value in place. Derived statuses are always rebuilt. History holds up to 50 map edits in memory. Switching projects or reloading clears undo, redo, draft previews, the comparison and the viewport. Saving, renaming or deleting a scenario is separate from map undo.
+
+This is a single-user app. It has no account, remote database, synchronization, analytics or AI service. Local storage is specific to a browser profile and origin. Use one editing tab. If a save detects a newer library from another tab, it leaves that library intact and warns you to export your local work before reloading. Moving a local HTML file, switching to localhost, changing ports or clearing site data may make work unavailable. Storage quotas vary. If loading fails, the app preserves the unreadable data and offers a session-only example. If saving fails, export before closing.
+
+### Export and import
+
+- **Map JSON** saves one map, its layout, custom icons, notes and source URLs. It omits saved scenarios.
+- **Project with scenarios** adds the saved scenarios for this map. The envelope is `{version: 2, map, scenarios}` with at most 50 named scenarios. Each scenario has an ID, a name of at most 80 characters and a decisions object keyed by premise ID.
+- **Printable report** downloads standalone, script-free HTML with a status summary, linked premises and claims, active and blocked arguments, notes, source URLs and a comparison of saved scenarios. Open it in your browser and use Print to make a PDF. The report reflects the current map and saved decisions. Unsaved previews are omitted.
+- **Import JSON** validates a map or project before asking to open it as a separate map. A failed import does not modify the library. All exports include any notes and source links you entered. Review them before sharing.
+
+A map file has this shape.
+
+```json
+{
+  "version": 1,
+  "title": "Library hours",
+  "statements": [
+    {"id":"p","kind":"premise","text":"The reading room fills up.","decision":"accepted","position":{"x":0,"y":0}},
+    {"id":"c","kind":"claim","text":"Open a second room.","position":{"x":380,"y":0}}
+  ],
+  "arguments": [
+    {"id":"a","kind":"support","label":"Seat demand","inputs":["p"],"target":"c"}
+  ]
+}
+```
+
+Each statement can have an optional `icon` from [the icon list](src/iconNames.ts), for example `"icon":"book"`. **Automatic** omits the field. It uses the example artwork, a small English keyword list, or a default symbol for the statement type. Icons never affect evaluation. Older maps without icons load directly. For editors predating this field, switch custom icons back to **Automatic** before exporting.
+
+Files are limited to 16 MiB, 150 statements and 300 arguments. IDs are unique across both arrays, begin with a letter or digit and contain up to 64 ASCII letters, digits, underscores or hyphens. Positions are finite and within ±50,000. Titles, statements and argument labels must be nonblank and at most 80, 240 and 60 characters respectively. Statements and arguments can also have optional `note` (up to 2,400 characters) and `source` (up to 800 characters, HTTP or HTTPS without credentials). The map validator rejects unknown fields, invalid decisions or kinds, missing references, repeated or empty inputs, non-claim targets, cycles and duplicate arguments with the same type, target and input set. The displayed P, C and A numbers follow array order. References use stable IDs.
+
+## Architecture and tradeoffs
+
+| File | Responsibility |
+| --- | --- |
+| `build.mjs`, `serve.mjs`, `Start Premise.command` | Create one HTML file, serve it from memory on loopback and open it on a Mac. Restart the prebuilt server after a new build. Only the site document is served. |
+| `src/Home.tsx`, `src/Campus.tsx`, `src/Brand.tsx`, `src/home.css` | Responsive home page, interactive example, illustrated gallery, guide and transfer controls. URL fragments navigate within one document. The editor's React Activity pauses its keyboard shortcuts and observers while the home page is active. |
+| `src/model.ts` | Discriminated TypeScript model, strict parsing, depth-first dependency ordering, cycle reporting and deterministic evaluation. |
+| `src/changes.ts` | Compares evaluations by stable ID. Follows affected branches in dependency order and names failed, activated or surviving arguments, even when the conclusion stays the same. |
+| `src/main.tsx`, `src/editor.ts`, `src/library.ts`, `src/LibraryView.tsx` | React state, local library, migration, validated imports, search, history, selection and shared indexes. |
+| `src/analysis.ts`, `src/TestPanel.tsx` | Directed tracing and minimum-change search. Indexed input slots let trials reuse the same dependency order. Tests check results against ordinary evaluation. |
+| `src/scenarios.ts`, `src/Scenarios.tsx`, `src/report.ts` | Decision snapshots and draft comparison, portable report generation and print styling. |
+| `src/Graph.tsx`, `src/GraphTools.tsx`, `src/geometry.ts`, `src/layout.ts` | HTML statement cards and SVG paths, camera, pointer gestures, argument junctions and a layered layout. Each argument owns its input edges and outgoing edge. |
+| `src/ListView.tsx`, `src/Inspector.tsx`, `src/Dialogs.tsx`, `src/common.tsx` | Alternate view, explanations, keyboard controls and editing forms built on the same map and evaluation. |
+| `src/Pictogram.tsx`, `src/iconNames.ts`, `src/Illustration.tsx` | Built-in vector icons, keyword suggestions and example artwork. Only the optional icon name is saved. |
+| `src/appeals.ts`, `src/debates.ts`, `src/demo.ts`, `src/examples.ts`, `tests/` | Example debates and tests for propagation, explanations, all 81 premise combinations, validation, deletion, geometry and layout. |
+
+Full recomputation keeps each edit reproducible and the model independent of the UI. The bounded map size makes full snapshots and simple scans practical. Auto layout prioritizes dependency order. Dense or manually overlapped maps can still have crossing or obscured edges. Drag cards apart or use List to read exact connections. Cards abbreviate long text, while List and Inspector show the full text.

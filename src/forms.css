@@ -1,0 +1,124 @@
+/* Item editors share the main dialog shell. Only the body scrolls. */
+dialog.edit-argument, dialog.edit-guide { width: min(550px, calc(100vw - 24px)) }
+.edit-dialog .dialog-body { min-height: 0; scroll-padding-block: 14px }
+.edit-dialog .dialog-body > * { flex-shrink: 0; min-width: 0 }
+.edit-dialog .field > [aria-invalid=true] { border-color: var(--rose) }
+.edit-dialog .form-error { flex: 0 1 auto; min-height: 44px }
+.edit-dialog .editor-tip {
+  display: flex; align-items: flex-start; gap: 11px; background: var(--light); border-radius: 12px;
+  color: var(--ink); padding: 12px 14px; font-size: 13.5px; line-height: 1.45
+}
+.edit-dialog .editor-tip svg { color: var(--purple) }
+.edit-dialog .editor-hint { color: var(--muted); font-weight: 440; font-size: 13px; line-height: 1.4 }
+.edit-dialog .evidence-fields { border-top: 1px solid var(--border); padding-top: 12px }
+.edit-dialog .evidence-fields summary {
+  cursor: pointer; display: flex; gap: 8px; align-items: center; padding: 4px 0;
+  font-size: 13.5px; color: var(--ink); font-weight: 610; list-style: none
+}
+.edit-dialog .evidence-fields summary small { color: var(--muted); font-weight: 470; font-size: 12px }
+.edit-dialog .evidence-fields summary::-webkit-details-marker { display: none }
+.edit-dialog .evidence-fields summary:after { content: '+'; margin-left: auto; font-size: 18px; line-height: 1.1; color: var(--muted) }
+.edit-dialog .evidence-fields[open] summary:after { content: '−' }
+.edit-dialog .evidence-fields label { margin-top: 12px }
+
+/* Native radios provide one tab stop and arrow-key selection. */
+.icon-picker { border: 1px solid var(--border); border-radius: 12px; background: var(--paper) }
+.icon-picker .icon-toggle {
+  display: flex; align-items: center; justify-content: flex-start; width: 100%; gap: 9px;
+  border-radius: 11px; padding: 8px 12px; color: var(--ink); font-weight: 600; font-size: 13.5px
+}
+.icon-picker .icon-toggle span { margin-left: auto; text-align: right; color: var(--muted); font-size: 12.5px; font-weight: 480 }
+.icon-picker .icon-toggle:hover { background: var(--canvas) }
+.icon-toggle[aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
+.icon-options {
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 10px; gap: 6px;
+  border-top: 1px solid var(--border)
+}
+.icon-options label {
+  position: relative; min-height: 42px; display: flex; align-items: center; justify-content: center;
+  gap: 8px; background: var(--canvas); border: 1px solid transparent; border-radius: 9px; cursor: pointer
+}
+.icon-options label.auto-icon { grid-column: 1/-1; font-size: 13px; font-weight: 610; min-height: 37px }
+.icon-options input { margin: 0; opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer }
+.icon-options label:hover { border-color: var(--edge) }
+.icon-options label:has(:checked) { color: var(--purple); border-color: var(--purple); background: var(--light) }
+.icon-options label:has(:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px }
+
+/* Argument inputs remain native checkboxes, including filtered selections. */
+.edit-argument .dialog-body { gap: 15px }
+.argument-kind { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px }
+.argument-kind button {
+  display: grid; grid-template-columns: auto 1fr; gap: 3px 6px; text-align: left;
+  padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); align-content: start;
+  color: var(--ink); font-size: 14px; font-weight: 640
+}
+.argument-kind button small { grid-column: 1/-1; font-weight: 470; line-height: 1.35; color: var(--muted); font-size: 12px }
+.argument-kind button:hover { border-color: var(--edge) }
+.argument-kind button.support[aria-pressed=true] { background: var(--mint); color: var(--green); border-color: var(--green) }
+.argument-kind button.objection[aria-pressed=true] { background: var(--pink); color: var(--rose); border-color: var(--rose) }
+.argument-kind button[aria-pressed=true] small { color: inherit }
+.target-heading, .argument-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px }
+.target-heading > span, .argument-preview > span, .draft-loop {
+  display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 520; font-size: 12.5px
+}
+.edit-argument .status { font-size: 11.5px; padding: 4px 7px; gap: 4px }
+.edit-argument .status svg { width: 13px; height: 13px }
+.edit-argument .field > select { text-overflow: ellipsis }
+.edit-argument .argument-inputs { display: block; margin: 0; padding: 0; min-inline-size: 0; border: 0 }
+.argument-inputs .input-search {
+  display: flex; gap: 8px; padding: 7px 10px; align-items: center; margin-top: 9px;
+  border: 1px solid var(--border); color: var(--muted); border-radius: 9px
+}
+.input-search input { flex: 1; min-width: 0; font-size: 14px; font-weight: 440; border: 0; background: transparent; color: var(--ink); outline: none }
+.input-search:focus-within { outline: 2px solid var(--purple); outline-offset: 1px }
+.argument-inputs .input-list {
+  display: block; margin-top: 10px; border: 1px solid var(--border); border-radius: 12px;
+  max-height: clamp(160px,26dvh,260px); overflow-y: auto; scroll-padding: 12px
+}
+.argument-inputs .input-list label {
+  display: grid; grid-template-columns: 17px 2em minmax(0,1fr) auto; align-items: center;
+  gap: 6px 10px; padding: 10px 12px; cursor: pointer; color: var(--ink); font-size: 13px; font-weight: 500;
+  min-height: 44px; border-color: var(--border)
+}
+.argument-inputs .input-list label[hidden] { display: none }
+.argument-inputs .input-list label + label { border-top: 1px solid var(--border) }
+.argument-inputs .input-list label:hover { background: var(--canvas) }
+.argument-inputs .input-list label:has(:checked) { background: var(--light) }
+.argument-inputs .input-list label:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--purple) }
+.argument-inputs .input-list input { position: static; width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--purple) }
+.argument-inputs .short-label { color: var(--purple); font-size: 12px; font-weight: 680 }
+.argument-inputs .input-list .editor-hint { padding: 14px }
+.argument-preview, .draft-loop { margin-top: 9px; width: 100% }
+.argument-preview > span:first-child { color: var(--ink); font-weight: 590 }
+.argument-preview > span:first-child svg { color: var(--purple) }
+.draft-loop { color: var(--rose) }
+
+/* Reading guide */
+.edit-guide .guide h3 { display: flex; align-items: center; gap: 8px; margin: 22px 0 8px; color: var(--ink); font-size: 16px }
+.edit-guide .guide h3 svg { width: 18px; height: 18px; color: var(--purple) }
+.edit-guide .guide p { font-size: 13.5px }
+.edit-guide .guide p + p { margin-top: 8px }
+.edit-guide .guide p b { color: var(--ink); font-weight: 640 }
+.edit-guide .guide-row { display: grid; grid-template-columns: 123px minmax(0,1fr); gap: 10px; margin-top: 12px; align-items: start }
+.edit-guide kbd { font: inherit; padding: 0 5px; background: var(--canvas); border: 1px solid var(--border); border-radius: 5px }
+.edit-guide .dialog-body:focus-visible { outline-offset: -3px }
+
+@media (max-width: 520px) {
+  .edit-dialog .dialog-body { gap: 14px }
+  .edit-dialog .field > input, .edit-dialog .field > select,
+  .edit-dialog .field > textarea, .input-search input { font-size: 16px }
+  .argument-kind button { padding: 9px 10px }
+  .argument-inputs .input-list label { grid-template-columns: 17px 1.9em minmax(0,1fr); gap: 5px 8px; padding: 10px }
+  .argument-inputs .input-list label .status { grid-column: 3; justify-self: start }
+  .edit-guide .guide-row { grid-template-columns: 1fr; gap: 5px; margin-top: 15px }
+  .icon-options label { min-height: 44px }
+  .icon-picker .icon-toggle { gap: 7px; padding: 8px }
+}
+@media (max-width: 375px) {
+  .icon-options { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .icon-picker .icon-toggle span { max-width: 95px }
+}
+@media (max-height: 540px) {
+  .edit-dialog .dialog-body { gap: 12px }
+  .edit-dialog .form-error { max-height: 18dvh }
+}

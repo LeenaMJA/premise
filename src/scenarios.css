@@ -1,0 +1,164 @@
+.scenario-scroll {
+  --wash: color-mix(in srgb, var(--light) 45%, var(--paper));
+  --subtle: color-mix(in srgb, var(--soft) 60%, var(--paper));
+  --indent: clamp(16px, 1.6vw, 23px);
+  container: scenarios / inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--canvas);
+  color: var(--ink);
+  padding: clamp(20px, 2.6vw, 38px) clamp(13px, 3vw, 44px) 24px;
+}
+.scenario-inner { max-width: 1240px; margin: auto }
+.scenario-head, .scenario-actions, .scenario-bar, .scenario-tabs, .scenario-title { display: flex; align-items: center; gap: 10px }
+.scenario-head, .scenario-bar, .scenario-title { justify-content: space-between }
+.scenario-head { flex-wrap: wrap; gap: 16px }
+.scenario-head h1 { font: 500 clamp(30px, 3vw, 39px)/1.16 Georgia, serif; letter-spacing: -1.25px }
+.scenario-head p { margin-top: 6px; font-size: 15px; line-height: 1.4 }
+.scenario-head strong { color: var(--ink); font-weight: 600 }
+.scenario-actions .btn { height: 42px; padding-inline: 16px; font-size: 14px; font-weight: 610; border-radius: 11px }
+.scenario-actions .btn svg { width: 18px; height: 18px }
+.scenario-bar { margin: 21px 0 24px; border-bottom: 1px solid var(--edge) }
+.scenario-bar .scenario-actions { gap: 3px; padding-bottom: 4px }
+.scenario-bar .icon-btn svg { width: 17px; height: 17px }
+.scenario-tabs { overflow-x: auto; gap: 5px; scrollbar-width: thin }
+.scenario-tabs button { gap: 8px; flex: none; max-width: 255px; padding: 13px 14px; color: var(--muted); font-size: 14.5px; font-weight: 550; border-radius: 9px 9px 0 0 }
+.scenario-tabs button svg { width: 17px; height: 17px }
+.scenario-tabs button span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.scenario-tabs button i { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--purple) }
+.scenario-tabs button:focus-visible { outline-offset: -3px }
+.scenario-tabs button:hover { color: var(--purple); background: var(--wash) }
+.scenario-tabs button[aria-pressed=true] { color: var(--purple); box-shadow: inset 0 -2.5px var(--accent); font-weight: 700 }
+.scenario-notice { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: -6px 0 18px }
+.scenario-jump { display: none }
+
+/* Two linked views of the same draft. Long maps scroll independently on desktop. */
+.scenario-grid { display: grid; grid-template-columns: minmax(355px, 2fr) minmax(0, 3fr); align-items: start; gap: clamp(16px, 1.6vw, 24px) }
+.scenario-card { min-width: 0; overflow: hidden; border-radius: 19px; background: var(--paper); border: 1px solid var(--border); box-shadow: 0 3px 7px #44263b05, 0 1px 1px #44263b03 }
+.scenario-section-head { background: var(--paper); padding: 15px var(--indent) 17px }
+.scenario-title h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; letter-spacing: -.55px; font-weight: 680 }
+.scenario-title h2 svg { width: 21px; height: 21px; color: var(--purple) }
+.scenario-title .count { background: var(--soft); color: var(--muted); font-size: 12.5px; border-radius: 7px; height: 21px; min-width: 21px }
+.scenario-title .btn { height: 34px; gap: 6px; padding-inline: 9px; font-size: 13.5px; color: var(--muted) }
+.scenario-title .btn svg { width: 16px; height: 16px }
+.scenario-title .btn[aria-pressed=true], .scenario-scroll .choice-row button[aria-pressed=true] { color: var(--purple); background: var(--light); border-color: var(--edge) }
+.scenario-section-head p { margin-top: 6px; font-size: 14px; line-height: 1.42; color: var(--muted) }
+.scenario-empty { display: grid; justify-items: center; gap: 14px; font-size: 14px; padding: 32px 20px; border-top: 1px solid var(--border) }
+.scenario-statement { display: flex; align-items: center; gap: 11px; text-align: left; justify-content: flex-start; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; font-weight: 570; letter-spacing: -.23px }
+.scenario-symbol { display: inline-flex; flex-shrink: 0 }
+.scenario-statement b { font-size: 12px; color: var(--muted); font-weight: 680; letter-spacing: .1px; margin-right: 8px; vertical-align: 1px; font-variant-numeric: tabular-nums }
+.scenario-premise { min-width: 0; border: 0; border-top: 1px solid var(--border); padding: 17px var(--indent) 18px }
+.scenario-premise .decision-choices { margin-top: 12px; gap: 6px }
+.scenario-premise .decision-choices button { min-height: 37px; border-radius: 10px; font-size: 13.5px; font-weight: 570; letter-spacing: -.1px; flex-wrap: nowrap }
+.scenario-premise .decision-choices button:not([aria-pressed=true]) { background: var(--paper); color: var(--muted) }
+.scenario-premise .decision-choices button[aria-pressed=true] { font-weight: 680 }
+.scenario-premise .decision-choices button:hover { border-color: var(--muted); color: var(--ink) }
+.scenario-premise small { color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; margin-top: 10px; gap: 6px; font-size: 13px }
+.scenario-premise small strong { font-weight: 610; color: var(--ink) }
+.scenario-premise small > svg { color: var(--purple) }
+
+/* Muted baseline beside the proposed outcome. Keep the cause with its claim. */
+.scenario-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums }
+.scenario-summary strong, .scenario-summary svg { color: var(--purple) }
+.scenario-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; text-align: left }
+.scenario-table th, .scenario-table td { border-top: 1px solid var(--border); padding: 20px 0; font-weight: 450; vertical-align: middle }
+.scenario-table th:first-child { padding-inline: var(--indent) 18px }
+.scenario-table th:nth-child(2) { width: 115px }
+.scenario-table th:nth-child(3) { width: 172px; padding-left: 32px }
+.scenario-table thead th { background: var(--subtle); color: var(--muted); font-size: 13.5px; font-weight: 610; padding-block: 11px }
+.scenario-table .scenario-statement b, .scenario-table .scenario-statement:hover, .scenario-table .scenario-statement:hover > svg { color: var(--purple) }
+.scenario-table .scenario-statement > svg { color: var(--muted); margin-left: -6px }
+.scenario-table td > svg { margin-right: 14px; color: var(--muted) }
+.scenario-table .different td > svg { color: var(--purple) }
+.scenario-table .status { font-size: 13px; vertical-align: middle; padding: 7px 10px; gap: 5px }
+.scenario-table .status svg { width: 15px; height: 15px }
+.scenario-table td:nth-child(2) .status { padding-inline: 0; font-weight: 530; color: var(--muted); background: transparent }
+.scenario-table .explained > * { padding-bottom: 12px }
+.scenario-table .scenario-reason td { border: none; padding: 0 var(--indent) 18px }
+.scenario-reason div { display: flex; align-items: flex-start; gap: 8px }
+.scenario-reason div > svg { color: var(--muted); margin-top: 2px }
+.scenario-reason p { font-size: 14px; line-height: 1.52; overflow-wrap: anywhere }
+.scenario-reason b { font-weight: 680; color: var(--ink) }
+.scenario-table .different, .scenario-premise.different { background: var(--wash) }
+.scenario-table .different > :first-child, .scenario-premise.different { box-shadow: inset 3px 0 var(--accent) }
+.scenario-table .different b, .scenario-reason.different svg { color: var(--purple) }
+
+@media (min-height: 660px) {
+  @container scenarios (min-width: 930px) {
+    .scenario-inner { height: 100%; display: flex; flex-direction: column }
+    .scenario-bar, .scenario-head { flex: none }
+    .scenario-grid { flex: 1; min-height: 320px; grid-template-rows: minmax(0, 1fr) }
+    .scenario-card { overflow-y: auto; max-height: 100%; scrollbar-width: thin; scroll-padding-top: 104px }
+    .scenario-section-head { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--border) }
+  }
+}
+@media (max-height: 820px) {
+  .scenario-scroll { padding-block: 17px }
+  .scenario-head h1 { font-size: 32px }
+  .scenario-bar { margin: 12px 0 16px }
+  .scenario-premise { padding-block: 12px 14px }
+  .scenario-premise .decision-choices { margin-top: 9px }
+  .scenario-premise .decision-choices button { min-height: 35px }
+  .scenario-section-head { padding-block: 11px 13px }
+  .scenario-section-head p { margin-top: 3px }
+}
+@container scenarios (max-width: 1060px) {
+  .scenario-inner { --indent: 16px }
+  .scenario-statement { font-size: 15.5px; gap: 8px }
+  .scenario-table th:first-child { padding-right: 10px }
+  .scenario-table th:nth-child(2) { width: 105px }
+  .scenario-table th:nth-child(3) { width: 160px; padding-left: 26px }
+  .scenario-table td > svg { margin-right: 8px }
+  .scenario-premise .decision-choices button { font-size: 13px; gap: 4px }
+}
+@container scenarios (width < 930px) {
+  .scenario-inner { max-width: 740px }
+  .scenario-grid { grid-template-columns: minmax(0, 1fr) }
+  .scenario-head { gap: 13px }
+  .scenario-bar { margin: 14px 0 4px }
+  .scenario-jump { display: flex; justify-content: space-between; gap: 6px; position: sticky; top: 0; z-index: 1; margin-bottom: 4px; padding-block: 7px; background: var(--canvas) }
+  .scenario-jump button { color: var(--purple); border-radius: 9px; min-height: 38px; gap: 5px; font-size: 14px; font-weight: 620 }
+  .scenario-jump button:not(.icon-btn) { flex: 1 1 auto }
+  .scenario-jump button:hover { background: var(--light) }
+  .scenario-jump svg { width: 16px; height: 16px }
+  .scenario-jump span { font-size: 12px; font-weight: 560; color: var(--muted) }
+  .scenario-card { scroll-margin-top: 56px }
+  .scenario-premise .decision-choices button { min-height: 40px }
+}
+@container scenarios (max-width: 590px) {
+  .scenario-inner { --indent: 14px }
+  .scenario-head h1 { font-size: 30px }
+  .scenario-head p { font-size: 14px }
+  .scenario-tabs button { font-size: 14px; max-width: 185px; padding: 11px 9px }
+  .scenario-card { border-radius: 15px }
+  .scenario-premise { padding-block: 14px }
+  .scenario-premise .decision-choices button { font-size: 13px; padding: 3px; gap: 3px }
+  .scenario-premise .decision-choices button svg { width: 13px; height: 13px }
+  .scenario-section-head { padding-block: 12px }
+  .scenario-title h2 { font-size: 17px; gap: 7px }
+  .scenario-title h2 svg { width: 19px; height: 19px }
+  .scenario-title .btn { padding: 0 5px; font-size: 13px }
+  .scenario-actions { gap: 7px }
+  .scenario-actions .btn { padding-inline: 11px; font-size: 13.5px }
+  .scenario-section-head p { margin-top: 4px; font-size: 13.5px }
+  .scenario-summary { column-gap: 5px; row-gap: 2px }
+  .scenario-table, .scenario-table tbody { display: block }
+  .scenario-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .scenario-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: stretch; padding: 16px var(--indent); border-top: 1px solid var(--border) }
+  .scenario-table tbody tr.different { box-shadow: inset 3px 0 var(--accent) }
+  .scenario-table tbody tr > *, .scenario-table tbody tr > :first-child { padding: 0; box-shadow: none; border: none }
+  .scenario-table tbody tr th { grid-column: 1 / -1; margin-bottom: 12px }
+  .scenario-table td:nth-child(2):before, .scenario-table td:nth-child(3):before { content: 'Current map'; display: block; color: var(--muted); font-size: 12px; font-weight: 570; margin-bottom: 3px }
+  .scenario-table td:nth-child(3):before { content: 'Draft'; padding-left: 26px }
+  .scenario-table tbody tr.scenario-reason { display: block; padding-top: 0; border: none }
+  .scenario-table tbody tr.scenario-reason td { display: block; padding: 0 }
+}
+@container scenarios (max-width: 365px) {
+  .scenario-title .count, .scenario-actions .btn svg, .scenario-premise .decision-choices button svg { display: none }
+  .scenario-table .status { font-size: 12.5px; padding: 6px }
+  .scenario-jump button { font-size: 13px; gap: 3px }
+  .scenario-title .btn { flex-shrink: 0 }
+  .scenario-title h2 { font-size: 16px }
+  .scenario-title h2 svg { display: none }
+}
