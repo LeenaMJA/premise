@@ -54,7 +54,7 @@ export function CreditPicker({room,value,onChange}:{room:Room,value:string,onCha
     </div>}
     {missing?<p id={id+'-note'} role="alert">{unavailable}</p>:
       <p id={id+'-note'} className="credit-note"><Link2 size={16} aria-hidden="true"/>
-        {selected?'Everyone in this room will see which argument changed your mind.':
+        {room.id==='example'?'This connection is visible only in your practice copy.':selected?'Everyone in this room will see which argument changed your mind.':
           'Choose an argument to show the room who influenced your move.'}
       </p>}
   </div>

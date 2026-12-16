@@ -1,16 +1,25 @@
 # Premise
 
-**[Join a discussion](https://premise.chippersundae2.chatgpt.site/)** · **[Open the private editor](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
+**[Try the full example](https://premise.chippersundae2.chatgpt.site/#example)** · **[Join a discussion](https://premise.chippersundae2.chatgpt.site/)** · **[Open the private editor](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
 
 Suppose an algorithm could decide every rent aid application perfectly. Would you still want a human hearing? In **Discussion rooms**, pick a place on the spectrum, watch others change their minds and select a person to read what they wrote. In **Private maps**, test which conclusions depend on accuracy, which rest on dignity and what happens when you reject a premise. Neither tool decides who is right.
 
-[![An example connection from Noor’s question to Jay’s change of position](docs/discussion.png)](https://premise.chippersundae2.chatgpt.site/#room/appeals)
+## Start with a guided debate
+
+[Rent is due on Friday](https://premise.chippersundae2.chatgpt.site/#example). An algorithm has denied a rent grant. A hearing might catch a mistake, but the family needs help now. Five fictional speakers respond in 12 connected arguments. No account or other visitor is required.
+
+1. Follow **Next step** through five scenes. Tap a speaker to read what they have said so far. Use **Back** or a segment of the progress bar to revisit an earlier moment.
+2. At steps 3 and 5, follow the line or use **See why**. Compare the point Felix credits with the question that changes Jay’s mind.
+3. Choose **Try it yourself**, or **Open full debate** at any time. Explore all 12 points on the map or in the list. Choose a position, reply to an argument, or connect two points using **Bridge**. **Answer Leah’s question** opens a reply to her closing challenge about the last available grant.
+4. **Replay guide** revisits the original story while keeping your practice copy. **Reset example** restores the original debate after confirmation. Leaving the example or reloading clears practice changes. **Copy example link** shares the original guide. **Join public discussion** opens a separate room without carrying over your practice answers.
+
+[![The five-person guided example in Premise](docs/discussion.png)](https://premise.chippersundae2.chatgpt.site/#example)
 
 ## Discuss a statement together
 
 Open [AI and justice](https://premise.chippersundae2.chatgpt.site/#room/appeals), [memory and consent](https://premise.chippersundae2.chatgpt.site/#room/archive) or [housing and power](https://premise.chippersundae2.chatgpt.site/#room/housing). Rooms open on **Spectrum**. The five lanes run from Strongly disagree to Strongly agree. Each figure shows one participant’s last shared position, even after they leave. The illustration is assigned from a random room-specific ID. It makes no inference about a person’s identity or appearance.
 
-**Try it solo.** On the [discussion homepage](https://premise.chippersundae2.chatgpt.site/), choose **Watch them move**, then tap the line from Noor to Jay or **See why**. The panel shows Noor’s exact question and Jay’s shift from Disagree to Agree. Select either person to read their own arguments. The example speakers are fictional. They leave the spectrum when the first participant joins. If a participant credits an example, its writer appears beside them with an Example label. Examples never count as participants or votes.
+**Quick preview.** On the [discussion homepage](https://premise.chippersundae2.chatgpt.site/), choose **Watch them move**, then tap the line from Noor to Jay or **See why**. The panel shows Noor’s exact question and Jay’s shift from Disagree to Agree. Select either person to read their own arguments. The example speakers are fictional. They leave the spectrum when the first participant joins. If a participant credits an example, its writer appears beside them with an Example label. Examples never count as participants or votes.
 
 ### Show what changed your mind
 
@@ -206,7 +215,9 @@ Files are limited to 16 MiB, 150 statements and 300 arguments. IDs are unique ac
 
 ## Architecture and tradeoffs
 
-The discussion client in `src/forum-app.tsx` and `src/room-client.ts` polls every 2.2 seconds on Spectrum and every 4.5 seconds on Map and List while visible. Unchanged revisions return no body. `src/ConversationGraph.tsx` lays out the discussion and its SVG links. `server/rooms.ts` validates commands and authorizes actions against the stored state. `server/api.ts` bounds requests and handles browser credentials. `server/worker.ts` and `server/local.ts` use the same SQL operations against D1 and SQLite respectively.
+The `#example` route builds each step from the ordered fictional points and explicit move records in `src/example-debate.ts`. `src/ExampleTour.tsx` reuses the spectrum and speaker dialogs. The practice session uses the same map, list and writing controls as a shared room, with `src/practice.ts` applying changes to in-memory snapshots. The example bypasses room polling, API writes and recent-room storage. A page refresh discards practice edits. The separate private argument editor retains its own local persistence. Tests in `tests/example-debate.test.ts` and `tests/practice.test.ts` check rewinding, credit, valid references, local edits and isolation.
+
+For shared rooms, the discussion client in `src/forum-app.tsx` and `src/room-client.ts` polls every 2.2 seconds on Spectrum and every 4.5 seconds on Map and List while visible. Unchanged revisions return no body. `src/ConversationGraph.tsx` lays out the discussion and its SVG links. `server/rooms.ts` validates commands and authorizes actions against the stored state. `server/api.ts` bounds requests and handles browser credentials. `server/worker.ts` and `server/local.ts` use the same SQL operations against D1 and SQLite respectively.
 
 `src/LiveSpectrum.tsx` keeps people mounted by author ID while their coordinates change. `src/Person.tsx` draws the figures in SVG. `src/positions.ts` arranges each lane into rows, groups different people’s moves for simultaneous playback and reconstructs earlier positions by reversing pending changes. A burst can animate up to five steps per person before catching up. Profiles always show the latest shared position, even during a replay. `tests/positions.test.ts` covers layout, replay and attribution. `tests/moves.test.ts` exercises storage, retries, redaction and concurrency.
 

@@ -92,7 +92,7 @@ const Card = memo(function Card({post,point,selected,linked,locked,onSelect,onRe
 }) {
   const Icon=icons[post.kind]
   const name=post.removed ? 'Removed' : post.name
-  const initial=post.removed ? '–' : Array.from(post.starter ? name.slice(-1) : name)[0]?.toUpperCase()
+  const initial=post.removed ? '–' : Array.from(name)[0]?.toUpperCase()
   return <article className={'cg-card cg-'+post.kind+(selected?' cg-picked':linked?' cg-near':'')+(post.removed?' cg-gone':'')}
     data-post={post.id} style={{left:point.x,top:point.y-height/2,width,height}}>
     <button type="button" className="cg-read" onClick={()=>onSelect(post.id)} aria-pressed={selected}

@@ -1,0 +1,136 @@
+.lobby-actions,.tour-nav,.tour-progress,.tour-buttons,.tour-track,.tour-by,.tour-link,
+.tour-hint,.tour-more,.practice-actions,.practice-note,.practice-note>span {
+  display:flex; align-items:center; gap:12px;
+}
+.lobby-actions { margin-top:22px; flex-wrap:wrap }
+.lobby-actions :is(.rose-action,.plain-action) { min-height:48px; font-size:16px; margin:0 }
+.forum .lobby-actions .rose-action { color:white; justify-content:center }
+.forum .lobby-actions .rose-action:hover { background:#923158 }
+.forum .help-example { font-weight:650; color:var(--accent) }
+.example-tour { margin:0 auto; width:min(1220px,92%); padding-bottom:24px }
+.tour-nav { justify-content:space-between; margin:9px 0 12px }
+.tour-nav a,.tour-nav button,.skip-tour,.tour-more button,.practice-actions button {
+  min-height:39px; gap:7px; font-size:14px; font-weight:635;
+}
+.tour-nav a:hover,.tour-nav button:hover,.skip-tour:hover,.tour-more button:hover,.practice-actions button:hover,.practice-note a:hover {
+  color:var(--accent); text-decoration:underline;
+}
+.tour-heading h1 { font:520 clamp(31px,3.05vw,46px)/1.09 var(--title); margin:10px 0 7px; letter-spacing:-.04em; text-wrap:balance }
+.tour-heading p { color:var(--muted); font-size:16px; line-height:1.5; text-wrap:pretty }
+.tour-content {
+  display:grid; grid-template-columns:minmax(0,1.52fr) minmax(350px,1fr);
+  grid-template-areas:"progress progress" "stage text" "stage controls";
+  grid-template-rows:auto 1fr auto; gap:18px 32px; align-items:start;
+  margin-top:23px; border-radius:24px; border:1px solid var(--edge);
+  box-shadow:var(--float-shadow); padding:18px 26px 24px;
+  background:linear-gradient(155deg,var(--sky),var(--paper) 54%); scroll-margin-top:12px
+}
+.tour-progress { grid-area:progress; color:var(--accent); gap:18px; padding-bottom:12px; border-bottom:1px solid var(--border) }
+.tour-progress strong { font-size:14px; font-weight:690 }
+.tour-track { max-width:285px; flex:1; gap:5px }
+.tour-track button { flex:1; height:36px; border-radius:8px }
+.tour-track button::after { content:''; width:100%; height:6px; border-radius:6px; background:var(--edge) }
+.tour-track .filled::after { background:var(--halo) }
+.tour-track button:hover::after,.tour-track [aria-current]::after { background:var(--accent) }
+.skip-tour { margin-left:auto }
+.tour-stage { grid-area:stage; align-self:center; width:100%; min-width:0 }
+.tour-stage .floor { --figure:clamp(138px,13vw,176px); --row:calc(var(--figure) + 58px) }
+.tour-stage .floor.crowded { --figure:104px; --row:151px }
+.tour-stage .floor-scroll { max-height:none }
+.tour-stage .lane-label { font-size:14px; font-weight:650; min-height:51px }
+.tour-hint,.tour-link { width:100%; justify-content:center; color:var(--muted); flex-wrap:wrap; gap:7px; font-size:14px; margin-top:13px; min-height:36px }
+.tour-link { padding:9px 11px; background:var(--tint); border-radius:13px; color:var(--ink); font-weight:600; border:1px solid var(--border) }
+.tour-link:hover { border-color:var(--halo) }
+.tour-link>b,.tour-link>svg,.tour-hint svg { color:var(--accent) }
+.tour-link .shift { margin-inline:6px }
+.chapter { grid-area:text }
+.chapter h2 { font:550 clamp(27px,2.25vw,34px)/1.1 var(--title); letter-spacing:-.035em; margin:4px 0 7px }
+.chapter>p { color:var(--muted); line-height:1.5; font-size:16px }
+.tour-quotes { display:grid; gap:11px; margin-top:15px }
+.tour-quote { padding:10px 15px 14px; display:block; background:var(--paper); border:1px solid var(--edge); border-radius:15px; text-align:left; box-shadow:var(--surface) }
+.tour-quote:hover,.tour-quote:focus-visible { border-color:var(--halo); background:var(--tint) }
+.tour-quote .words { margin:6px 0 0; line-height:1.45; font-size:16px }
+.tour-by { font-size:16px; gap:9px; row-gap:4px; flex-wrap:wrap }
+.tour-by .person-art { width:26px; height:40px }
+.tour-by b { font-weight:680 }
+.tour-by span[class^=s] { color:var(--tone); font-size:13px; font-weight:630 }
+.tour-by .kind-tag { margin-left:auto }
+.tour-buttons { grid-area:controls; align-self:end; justify-content:space-between; gap:10px }
+.tour-buttons .rose-action { flex:1; min-height:46px }
+.tour-buttons .plain-action { min-height:46px }
+.tour-more { justify-content:center; gap:24px; margin:14px 0 0; flex-wrap:wrap }
+.tour-more button { color:var(--accent) }
+.practice-actions { margin-left:auto; gap:20px; color:var(--ink) }
+.practice .thread-info { padding:8px 0 }
+.practice-note { border-radius:12px; background:var(--tint); border:1px solid var(--border); padding:11px 15px; margin-bottom:16px; font-size:14px; flex-wrap:wrap; row-gap:6px }
+.practice-note>span,.forum .practice-note a { color:var(--accent); gap:6px }
+.practice-note p { color:var(--muted); font-size:14px }
+.forum .practice-note a { margin-left:auto; font-weight:650 }
+@media(max-width:1000px) {
+  .tour-content { column-gap:19px; padding-inline:18px }
+  .tour-stage .floor { --figure:125px }
+  .tour-stage .lane-label { font-size:13px }
+  .tour-stage .stage-name { padding-inline:8px }
+  .lobby-actions { gap:9px }
+  .lobby-actions :is(.rose-action,.plain-action) { padding-inline:15px; font-size:15px }
+}
+@media(max-width:850px) {
+  .lobby-actions { justify-content:center; margin-top:16px }
+  .example-tour { max-width:680px }
+  .tour-content { display:flex; flex-direction:column; align-items:stretch; gap:14px; padding:11px 16px 2px; margin-top:16px }
+  .tour-progress { padding-bottom:6px }
+  .tour-stage .floor { --figure:113px; --row:164px }
+  .tour-stage .floor.crowded { --figure:80px; --row:125px }
+  .tour-hint,.tour-link { margin-top:7px; min-height:28px }
+  .tour-buttons { position:sticky; z-index:8; bottom:0; align-self:stretch; padding-block:10px max(10px,env(safe-area-inset-bottom)); background:var(--paper); border-top:1px solid var(--border) }
+  .tour-buttons::before { content:''; position:absolute; pointer-events:none; inset:-13px 0 100%; background:linear-gradient(transparent,var(--paper)) }
+  .practice .practice-note p { flex-basis:100%; order:3 }
+  .practice .thread-info::after { display:none }
+}
+@media(max-width:570px) {
+  .lobby-actions :is(.rose-action,.plain-action) { padding-inline:13px; min-height:44px; font-size:14px; gap:6px }
+  .tour-nav { margin:4px 0 7px }
+  .tour-heading .eyebrow { font-size:12px }
+  .tour-heading h1 { font-size:clamp(25px,7vw,31px); margin:8px 0 4px }
+  .tour-heading p { font-size:14px; line-height:1.42 }
+  .tour-heading p>span { display:none }
+  .tour-content { border-radius:18px; gap:11px; padding:6px 11px 2px; margin-top:12px }
+  .tour-progress { gap:11px; padding-bottom:4px }
+  .tour-progress strong,.tour-progress button { font-size:13px }
+  .tour-track { gap:3px }
+  .tour-stage .floor { --figure:min(23vw,104px); --row:calc(var(--figure) + 38px); --padding:13px; border-radius:11px; border:1px solid var(--edge) }
+  .tour-stage .floor.crowded { --figure:68px; --row:107px; --padding:13px }
+  .tour-stage .floor.linked { --headroom:39px }
+  .tour-stage .stage-name { padding-inline:5px }
+  .tour-stage .lane-label { font-size:clamp(11px,3.05vw,13px); letter-spacing:-.02em; min-height:43px; padding:6px 1px }
+  .tour-stage .line-link { width:26px; height:26px }
+  .tour-stage .line-link svg { width:15px }
+  .tour-hint,.tour-link,.tour-link .shift { font-size:13px; text-align:center }
+  .tour-hint { margin-top:4px; min-height:19px }
+  .tour-hint svg { display:none }
+  .tour-link { padding:6px 5px; gap:4px 6px }
+  .tour-link .shift { order:3; flex-basis:100%; justify-content:center }
+  .chapter h2 { font-size:25px }
+  .chapter>p,.tour-quote .words { font-size:15px; line-height:1.4 }
+  .tour-quotes { margin-top:10px; gap:8px }
+  .tour-quote { padding:7px 10px 11px }
+  .tour-by { font-size:15px; gap:6px }
+  .tour-by .person-art { width:23px; height:33px }
+  .tour-by span[class^=s] { font-size:12px }
+  .tour-more { gap:2px 16px; margin-top:9px }
+  .practice-actions { gap:12px }
+  .practice-actions button { gap:4px; font-size:13px }
+  .practice .thread-info { padding:5px 0 }
+  .practice-note { padding:8px 10px; margin-bottom:11px; gap:5px }
+  .practice-note p,.practice-note>span,.forum .practice-note a { font-size:13px }
+}
+@media(max-width:370px) {
+  .practice-actions svg,.tour-progress .skip-tour svg,.lobby-actions svg { display:none }
+  .practice .thread-info { font-size:12px; gap:6px }
+  .practice-actions { gap:9px }
+  .practice-actions button,.forum .practice-note a { font-size:12px }
+  .lobby-actions :is(.plain-action,.rose-action) { padding-inline:11px }
+  .tour-progress { gap:8px }
+  .tour-content { padding-inline:8px }
+  .tour-by .kind-tag { font-size:11px; padding:3px 6px }
+}

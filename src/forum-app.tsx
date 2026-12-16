@@ -2,9 +2,12 @@ import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleHelp, Copy, Flag, GitMerge, Globe2, Link2,
-  List, LockKeyhole, MessageCircle, MessageCircleQuestion, MessagesSquare, Moon, Network,
+  BookOpen, GraduationCap, RotateCcw, List, LockKeyhole, MessageCircle, MessageCircleQuestion, MessagesSquare, Moon, Network,
   PencilLine, Plus, RefreshCw, Reply, Send, Split, Sun, Trash2, UnlockKeyhole, Users, X,
 } from 'lucide-react'
+import {ExampleTour} from './ExampleTour.tsx'
+import {exampleRoom} from './example-debate.ts'
+import {practiceUpdate} from './practice.ts'
 import {Brand} from './Brand.tsx'
 import {Illustration,exampleScene} from './Illustration.tsx'
 import {Dialog} from './RoomDialog.tsx'
@@ -22,6 +25,7 @@ import './home.css'
 import './forum.css'
 import './live-spectrum.css'
 import './influence.css'
+import './example-tour.css'
 
 const icons={point:MessageCircle,agree:Plus,question:MessageCircleQuestion,challenge:Split,bridge:GitMerge}
 const hints={
@@ -82,8 +86,11 @@ function Lobby({create}:{create:()=>void}){
         <div>
           <div className="eyebrow"><MessagesSquare size={18}/> Discussion rooms</div>
           <h1>Where do you <em>stand?</em></h1>
-          <p>Take a position and watch people move as they change their minds. Select anyone on the spectrum to read their arguments.</p>
-          <button className="rose-action" onClick={create}><Plus size={18}/>Start a room</button>
+          <p>Watch a debate unfold, see which arguments change minds and try a reply in private. Or start a room with friends.</p>
+          <div className="lobby-actions">
+            <a className="rose-action" href="#example"><BookOpen size={18}/>Try the full example</a>
+            <button className="plain-action" onClick={create}><Plus size={18}/>Start a room</button>
+          </div>
         </div>
         <SpectrumPreview/>
       </div>
@@ -137,7 +144,8 @@ type Compose = {target?:Post,position?:number,onlyStance?:boolean,bridge?:boolea
 function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,close:()=>void,submit:(cmd:Command)=>Promise<void>}){
   const me=room.members.find(m=>m.mine)
   const target=config.target
-  const [name,rename]=useState(me?.name||'')
+  const practice=room.id===exampleRoom.id
+  const [name,rename]=useState(me?.name||(practice?'Guest':''))
   const [position,place]=useState(config.position??me?.stance)
   const [inspiredBy,pickSource]=useState(config.inspiredBy??'')
   const changing=!!me&&position!==undefined&&position!==me.stance
@@ -194,7 +202,7 @@ function ComposeDialog({room,config,close,submit}:{room:Room,config:Compose,clos
           <small>{text.length} / 600</small>
         </label>
       </>}
-      <p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name, position and position changes are shared. Avoid personal information and discuss the idea respectfully.</p>
+      {practice?<p>Only you can see your practice changes. Leaving or reloading clears them.</p>:<p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name, position and position changes are shared. Avoid personal information and discuss the idea respectfully.</p>}
       {error&&<p role="alert">{error}</p>}
       <button className="rose-action" disabled={busy||needMove||room.locked||!name.trim()||position===undefined||(!stanceOnly&&!text.trim())||(kind==='bridge'&&!second)}>
         {busy?'Saving…':room.locked?'Room closed':stanceOnly?'Save position':target?'Post reply':'Post point'} <Send size={16}/>
@@ -218,8 +226,11 @@ function CopyInvite({room}:{room:Room}){
 
 type Approval={title:string,body:string,cmd:Command}
 function Thread({id}:{id:string}) {
-  const [room,show]=useState<Room>()
-  const revision=useRef(-1)
+  const practice=id===exampleRoom.id
+  const [tour,guide]=useState(practice)
+  const [resetting,reset]=useState(false)
+  const [room,show]=useState<Room|undefined>(practice?exampleRoom:undefined)
+  const revision=useRef(practice?exampleRoom.revision:-1)
   const [error,fail]=useState('')
   const [retry,setRetry]=useState(0)
   const [view,setView]=useState<'spectrum'|'map'|'list'>('spectrum')
@@ -244,6 +255,7 @@ function Thread({id}:{id:string}) {
   }
 
   useEffect(()=>{
+    if(practice)return
     let active=true,running=false
     const poll=async()=>{
       if(running || document.hidden)return
@@ -263,16 +275,16 @@ function Thread({id}:{id:string}) {
     const timer=setInterval(poll,stage?2200:4500)
     document.addEventListener('visibilitychange',poll)
     return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',poll)}
-  },[id,retry,stage])
+  },[id,retry,stage,practice])
 
   useEffect(()=>{
-    if(room)document.title=short(room.prompt,74)+' · Premise'
-  },[room?.prompt])
+    if(room)document.title=(practice?'Example debate':short(room.prompt,74))+' · Premise'
+  },[room?.prompt,practice])
   useEffect(()=>{
     if(!selected || !panel.current)return
     panel.current.scrollTop=0
     if(matchMedia('(max-width:850px)').matches)panel.current.scrollIntoView({block:'nearest'})
-  },[selected,view])
+  },[selected,view,tour])
   useEffect(()=>{
     if(!notice)return
     const timer=setTimeout(()=>announce(''),3500)
@@ -286,13 +298,15 @@ function Thread({id}:{id:string}) {
     }
   }
   async function submit(cmd:Command){
-    const next=await send(cmd)
+    // Example sessions are self-contained. A failed local edit never falls
+    // through to a real room or writes to the browser's room history.
+    const next=practice?practiceUpdate(room!,cmd):await send(cmd)
     update(next)
     fail('')
     if(cmd.action==='post'){
       filterBy('')
       select(cmd.postId)
-      announce('Posted to the discussion.')
+      announce(practice?'Added to this practice copy.':'Posted to the discussion.')
       document.querySelector('.point-feed')?.scrollTo(0,0)
     }
     if((cmd.action==='post'||cmd.action==='stance')&&cmd.inspiredBy){
@@ -308,6 +322,19 @@ function Thread({id}:{id:string}) {
 
   const warning=error&&<div className="sync-error" role="alert">{error}<button className="plain-action" onClick={()=>setRetry(retry+1)}><RefreshCw size={16}/>Retry</button></div>
   if(!room)return <main className="waiting"><a href="#home"><ArrowLeft size={16}/> All rooms</a>{warning||<p role="status">Opening discussion…</p>}</main>
+  function switchExample(guided:boolean){
+    guide(guided)
+    filterBy('')
+    select(null)
+    setView('spectrum')
+    announce('')
+    document.querySelector('.forum')?.scrollTo(0,0)
+  }
+  if(tour)return <ExampleTour explore={(target,point)=>{
+    switchExample(false)
+    setView(target)
+    if(point)select(point.id)
+  }}/>
   const {posts,locked,host,prompt,members}=room
   const me=members.find(m=>m.mine)
   const credits=roomConnections(room)
@@ -336,6 +363,7 @@ function Thread({id}:{id:string}) {
   const replies=chosen?posts.filter(p=>p.parents.includes(chosen.id)):[]
   const parents=chosen?posts.filter(p=>chosen.parents.includes(p.id)):[]
   const alternative=anotherView(posts,selected,me?.stance)
+  const invitation=practice&&!posts.some(p=>p.mine)?posts.find(p=>p.id==='a3'):undefined
   const visible=[...posts].reverse().filter(p=>!filter || filter==='mine'&&p.mine ||
     !p.removed&&(p.kind===filter||filter==='position'+p.stance))
   function explore(){
@@ -356,10 +384,14 @@ function Thread({id}:{id:string}) {
     <h3>{heading} · {items.length}</h3>
     {items.map(p=><button key={p.id} onClick={()=>inspect(p.id)}><span><b>{p.removed?'Point unavailable':p.name}</b>{short(p.text,96)}</span><ArrowRight size={16}/></button>)}
   </div>
-  return <main className="thread">
+  return <main className={practice?'thread practice':'thread'}>
     <div className="room-head">
       <div className="thread-info">
         <a href="#home" aria-label="All rooms"><ArrowLeft size={16}/>All rooms</a>
+        {practice?<div className="practice-actions">
+          <button onClick={()=>switchExample(true)}><BookOpen size={16}/>Replay guide</button>
+          <button onClick={()=>reset(true)}><RotateCcw size={15}/>Reset example</button>
+        </div>:<>
         <span>{starter?<Globe2 size={15}/>:<Link2 size={15}/>}{starter?'Public':'Unlisted'}{host?' · Host':''}</span>
         <button onClick={()=>people(true)}><Users size={16}/>{count(members.length,'participant')}</button>
         <div className="thread-tools">
@@ -367,8 +399,13 @@ function Thread({id}:{id:string}) {
             title:locked?'Reopen room':'Close room',body:locked?'People with the link can participate again.':'Everyone can still read. New points and position changes will pause until you reopen the room.',
             cmd:{action:'lock',id,locked:!locked}})}>{locked?<UnlockKeyhole size={16}/>:<LockKeyhole size={16}/>}{locked?'Reopen':'Close room'}</button>}
           <CopyInvite room={room}/>
-        </div>
+        </div></>}
       </div>
+      {practice&&<div className="practice-note">
+        <span><GraduationCap size={19}/><strong>Private practice</strong></span>
+        <p>Five fictional speakers. Your changes clear when you leave or reload.</p>
+        <a href="#room/appeals"><Globe2 size={15}/>Join public discussion</a>
+      </div>}
       <h1 dir="auto">{prompt}</h1>
       {!stage&&<div className="stance-row">
         <div><strong>{me?'Your position':'Where do you stand?'}</strong>
@@ -384,8 +421,9 @@ function Thread({id}:{id:string}) {
         <button aria-pressed={view==='map'} onClick={()=>setView('map')}><Network size={16}/>Map</button>
         <button aria-pressed={list} onClick={()=>setView('list')}><List size={17}/>List</button>
       </div>
-      {alternative&&<button className="another-view" onClick={explore} title={me?'Find a position different from yours':'Read another perspective'}><Split size={16}/>{me?'Different position':'Next perspective'}</button>}
-      <span className={'refresh-state'+(error?' paused':'')} role="status">{notice|| (error?'Reconnecting':locked?'Read only':count(posts.filter(p=>!p.starter&&!p.removed).length,'point')+' · Updates automatically')}</span>
+      {invitation?<button className="another-view" onClick={()=>startReply(invitation)}><Reply size={16}/>Answer Leah’s question</button>:
+        alternative&&<button className="another-view" onClick={explore} title={me?'Find a position different from yours':'Read another perspective'}><Split size={16}/>{me?'Different position':'Next perspective'}</button>}
+      <span className={'refresh-state'+(error?' paused':'')} role="status">{notice|| (practice?count(posts.filter(p=>!p.removed).length,'point')+' · Only you can see your edits':error?'Reconnecting':locked?'Read only':count(posts.filter(p=>!p.starter&&!p.removed).length,'point')+' · Updates automatically')}</span>
       <button className="rose-action" disabled={locked} onClick={()=>compose({})}><PencilLine size={17}/>{locked?'Room closed':'Add a point'}</button>
     </div>
     {stage?<LiveSpectrum room={room} links={credits} credit={credit} show={inspectCredit} choose={position=>compose({onlyStance:true,position})}
@@ -430,7 +468,7 @@ function Thread({id}:{id:string}) {
               {posts.some(p=>p.id!==chosen.id&&!p.removed)&&<button className="plain-action" onClick={()=>startReply(chosen,true)}><GitMerge size={16}/>Bridge</button>}
             </div>}
             {!chosen.starter&&<div className="mod-tools">
-              {(chosen.mine||host)&&<button onClick={()=>ask({title:'Remove point',body:'This erases the text for everyone. Existing replies stay connected to a placeholder.',cmd:{action:'remove',id,postId:chosen.id}})}><Trash2 size={15}/>Remove</button>}
+              {(chosen.mine||host)&&<button onClick={()=>ask({title:'Remove point',body:practice?'This removes the text from your practice copy. Replies stay connected.':'This erases the text for everyone. Existing replies stay connected to a placeholder.',cmd:{action:'remove',id,postId:chosen.id}})}><Trash2 size={15}/>Remove</button>}
               {!chosen.mine&&<button onClick={()=>ask({title:'Report point',body:'Report harassment, spam or personal information. This hides the point for you. After three separate reports its text is removed for everyone.',cmd:{action:'report',id,postId:chosen.id}})}><Flag size={15}/>Report</button>}
             </div>}
           </>}
@@ -445,7 +483,7 @@ function Thread({id}:{id:string}) {
               return <div className={k} key={k}><i><Icon size={19}/></i><span><b>{kindNames[k]}</b>{['Add a supporting reason','Offer a different view','Ask for clarification','Connect two points'][i]}</span></div>
             })}
           </div>
-          <small>{starter?'Example voices are fictional. Only participants count on the spectrum.':'Anyone with the room link can read this conversation.'}</small>
+          <small>{practice?'Explore freely. Only you can see your changes.':starter?'Example voices are fictional. Only participants count on the spectrum.':'Anyone with the room link can read this conversation.'}</small>
         </div>}
       </aside>
     </div>}
@@ -454,6 +492,18 @@ function Thread({id}:{id:string}) {
       viewPoint={onMap} reply={locked?undefined:post=>{selectAuthor(undefined);startReply(post)}}
       change={person.mine&&!locked?()=>{selectAuthor(undefined);compose({onlyStance:true})}:undefined}/>}
     {composer&&<ComposeDialog config={composer} room={room} close={()=>compose(undefined)} submit={submit}/>}
+    {resetting&&<Dialog title="Reset this example?" close={()=>reset(false)}>
+      <div className="dialog-copy">
+        <p>This clears your practice points and position and starts the guide again. The original debate stays intact.</p>
+        <button className="rose-action" onClick={()=>{
+          show(exampleRoom)
+          revision.current=exampleRoom.revision
+          reset(false)
+          switchExample(true)
+        }}>Reset example</button>
+        <button className="plain-action" onClick={()=>reset(false)}>Keep exploring</button>
+      </div>
+    </Dialog>}
     {approval&&<Dialog title={approval.title} close={()=>confirm(undefined)} busy={busy}>
       <div className="dialog-copy"><p>{approval.body}</p>
         {problem&&<p role="alert">{problem}</p>}
@@ -473,7 +523,7 @@ function Thread({id}:{id:string}) {
 }
 
 function App(){
-  const route=()=>location.hash.startsWith('#room/')?location.hash.slice(6):''
+  const route=()=>location.hash==='#example'?exampleRoom.id:location.hash.startsWith('#room/')?location.hash.slice(6):''
   const [id,go]=useState(route)
   const [dark,theme]=useState(()=>{try{return localStorage.getItem('premise.theme')==='dark'}catch{return false}})
   const [modal,set]=useState<'new'|'help'|null>(null)
@@ -494,11 +544,19 @@ function App(){
       <button className="round" aria-label="How it works" title="How it works" onClick={()=>set('help')}><CircleHelp size={20}/></button>
       <button className="round" aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>theme(!dark)}>{dark?<Sun size={20}/>:<Moon size={20}/>}</button>
     </div></header>
-    {temporary&&<div className="sync-error">This browser blocks storage. You’ll lose author and host controls when you reload.</div>}
+    {temporary&&id!==exampleRoom.id&&<div className="sync-error">This browser blocks storage. You’ll lose author and host controls when you reload.</div>}
     {id?<Thread key={id} id={id}/>:<Lobby create={()=>set('new')}/>}
     {modal==='new'&&<NewRoom close={()=>set(null)}/>}
-    {modal==='help'&&<Dialog title="How discussion rooms work" close={()=>set(null)}>
+    {modal==='help'&&id===exampleRoom.id&&<Dialog title="Try a debate in private" close={()=>set(null)}>
       <div className="dialog-copy">
+        <p>Use Next step to see how the discussion unfolds. Select a speaker or a connection to read the argument behind a move.</p>
+        <p>Open the full debate to pick a position, write a reply or connect two points. Once you have a position, try This changed my mind on another speaker’s argument.</p>
+        <p>Practice changes are visible only to you and disappear when you leave or reload. Joining the public discussion opens a separate room with no practice edits.</p>
+      </div>
+    </Dialog>}
+    {modal==='help'&&id!==exampleRoom.id&&<Dialog title="How discussion rooms work" close={()=>set(null)}>
+      <div className="dialog-copy">
+        <a className="help-example" href="#example"><BookOpen size={17}/>Try the full example</a>
         <h3>Read first or pick a position</h3>
         <p>Choose a spot, then a nickname. Select a person to read their arguments and see what they thought when they wrote each one. Switch spots whenever you like. The spectrum shows everyone who took a position, including people who have since left.</p>
         <h3>Show what changed your mind</h3>

@@ -121,7 +121,7 @@ export function InfluenceDetail({link,close,open,viewPoint}:DetailProps){
       <div className="credit-change"><strong>{shortName(mover)} moved</strong><Shift move={move}/></div>
       {move.created>0&&<small>{new Date(move.created).toLocaleString()}</small>}
       {viewPoint?<button className="plain-action" onClick={()=>viewPoint(source)}><Network size={16}/>View on map</button>:
-        <a className="rose-action" href="#room/appeals" onClick={close}>Join this discussion</a>}
+        <a className="rose-action" href="#example" onClick={close}>Try the full example</a>}
     </div>
   </Dialog>
 }
