@@ -236,7 +236,7 @@ export function LiveSpectrum({room,choose,later,here,open,viewPoint,reply,links,
   const continuation=room.id===demo.id
   const [withExamples,include]=useState(continuation&&members.length<6)
   const mixed=continuation&&!illustration&&withExamples
-  const invited=continuation&&!me&&!locked
+  const invited=room.visibility==='public'&&!me&&!locked
   const preview=useIllustration()
   const canPreview=illustration&&room.id===demo.id
   const rewind=canPreview&&preview.reset
@@ -256,7 +256,7 @@ export function LiveSpectrum({room,choose,later,here,open,viewPoint,reply,links,
       <div className="stage-title">
         <div>
           <h2>{play.replay?'Replaying recent moves':invited?'Join the debate':illustration?'Example speakers':'Where people stand'}</h2>
-          <p>{invited&&illustration?'These five speakers are fictional. Be the first to join.':
+          <p>{invited&&illustration?'These speakers are fictional. Be the first to join.':
             illustration?'Fictional voices show how this works. Choose a position to be the first to join.':
             mixed?'Tap a person to read their arguments. Only real participants count.':
             practice?(me?'Try a reply, or select a point that changed your mind.':'Choose a position below, then select a speaker to try a reply.'):

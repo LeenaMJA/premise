@@ -1,4 +1,4 @@
-import { featuredRooms, type Command, type Move, type Post, type Room } from '../src/forum.ts'
+import { featuredRooms, publicTopics, type Command, type Move, type Post, type PublicTopic, type Room } from '../src/forum.ts'
 
 // A room is changed in one atomic write. A write with expected=0 must only
 // insert. Otherwise update where revision=expected and advance it by one.
@@ -25,6 +25,10 @@ type Contribution = Omit<Post, 'name' | 'mine' | 'starter'> & { reports: string[
 type State = {
   prompt: string
   owner: string | null
+  // Only explicit public creation sets these. Old link-only rooms stay unlisted.
+  publicSince?: number
+  topic?: string
+  roomReports?: string[]
   locked: boolean
   members: Member[]
   examples: Post[]
@@ -39,6 +43,7 @@ const postLimit = 180
 const memberLimit = 400
 const moveLimit = 40
 const cooldown = 2000
+const roomReportLimit = 3
 
 function check(value: unknown, message: string, status = 400): asserts value {
   if (!value) throw new RoomError(status, message)
@@ -62,15 +67,28 @@ function checkId(value: string) {
   check(typeof value === 'string' && idPattern.test(value), 'This link has an invalid ID.')
 }
 
+function publicTopic(value: unknown): value is PublicTopic {
+  return publicTopics.some(topic => value === topic)
+}
+
 // Reconstruct inputs from the narrow public contract before any storage calls.
 function validate(command: Command): Command {
   check(command && typeof command === 'object' && !Array.isArray(command), 'Send a discussion request.')
   if (command.action === 'create') {
-    fields(command, 'prompt')
-    return { action:'create', prompt:text(command.prompt, 'a question', 180, 8) }
+    fields(command, 'prompt', 'visibility', 'topic')
+    const prompt = text(command.prompt, 'a question', 180, 8)
+    const visibility = Object.hasOwn(command, 'visibility') ? command.visibility : 'unlisted'
+    check(visibility === 'public' || visibility === 'unlisted', 'Choose public or unlisted.')
+    if (visibility === 'public') {
+      check(publicTopic(command.topic), 'Choose a topic for this public debate.')
+      return { action:'create', prompt, visibility, topic:command.topic }
+    }
+    check(!Object.hasOwn(command, 'topic'), 'Only public debates have a directory topic.')
+    return { action:'create', prompt, visibility }
   }
   checkId(command.id)
   switch (command.action) {
+    case 'reportRoom':
     case 'read':
       fields(command, 'id')
       return command
@@ -145,6 +163,29 @@ function visible(post: Contribution, actor: string): boolean {
   return !post.removed && !post.reports.includes(actor)
 }
 
+function communityRoom(id: string, state: State): state is State & {publicSince:number, topic:PublicTopic} {
+  return /^[0-9a-f]{32}$/.test(id) && typeof state?.owner === 'string' && !!state.owner &&
+    Number.isSafeInteger(state.publicSince) && state.publicSince! >= 0 && publicTopic(state.topic)
+}
+
+function listed(state: State) {
+  return state.locked === false && (state.roomReports === undefined ||
+    Array.isArray(state.roomReports) && state.roomReports.length < roomReportLimit)
+}
+
+// Only project the fields needed for discovery. The caller also uses this
+// during lock, removal and moderation writes to withdraw outdated listings.
+export function directoryEntry(id: string, body: string) {
+  let state: State
+  try { state = JSON.parse(body) } catch { return null }
+  if (!communityRoom(id,state) || !listed(state) || typeof state.prompt !== 'string' ||
+    !Array.isArray(state.members) || !Array.isArray(state.posts)) return null
+  return {
+    published:state.publicSince, topic:state.topic, prompt:state.prompt,
+    participants:state.members.length, points:state.posts.filter(p => p?.removed === false).length,
+  }
+}
+
 function present(id: string, revision: number, state: State, actor: string): Room {
   const members = state.members.map(m => ({
     author:m.author, name:m.name, stance:m.stance, mine:m.actor === actor,
@@ -168,8 +209,14 @@ function present(id: string, revision: number, state: State, actor: string): Roo
   const visibleIds = new Set(points.filter(p => !p.removed).map(p => p.id))
   const moves = (state.moves ?? []).map(({inspiredBy, ...move}) =>
     inspiredBy && visibleIds.has(inspiredBy) ? {...move, inspiredBy} : move)
+  const featured = featuredRooms.find(item => item.id === id)
+  const community = communityRoom(id,state)
   return {
     id, revision, prompt:state.prompt, host:actor === state.owner, locked:state.locked, members,
+    visibility:featured || community ? 'public' : 'unlisted',
+    listed:!!featured || (community && listed(state)),
+    ...(featured || community ? {topic:featured?.topic ?? state.topic} : {}),
+    ...(community && state.roomReports?.includes(actor) ? {reported:true} : {}),
     posts:points, moves,
   }
 }
@@ -177,6 +224,14 @@ function present(id: string, revision: number, state: State, actor: string): Roo
 // Returns false for no-ops, including retries of already accepted requests.
 function change(state: State, actor: string, command: Edit, now: number, nextRevision: number): boolean {
   const host = actor === state.owner
+  if (command.action === 'reportRoom') {
+    check(communityRoom(command.id,state), 'Only public debates created by participants can be reported.', 403)
+    check(!host, 'You can close your own debate instead.', 403)
+    const reports = state.roomReports ??= []
+    if (reports.includes(actor) || reports.length >= roomReportLimit) return false
+    reports.push(actor)
+    return true
+  }
   if (command.action === 'lock') {
     check(host, 'Only the room host can close or reopen this discussion.', 403)
     if (state.locked === command.locked) return false
@@ -266,6 +321,10 @@ export async function execute(store: RoomStore, actor: string, raw: Command, now
     if (command.action === 'create') {
       const id = newId()
       const room: State = { prompt:command.prompt, owner:actor, locked:false, members:[], examples:[], posts:[] }
+      if (command.visibility === 'public') {
+        room.publicSince = now
+        room.topic = command.topic
+      }
       if (await store.write(id, 0, JSON.stringify(room))) return present(id, 1, room, actor)
       continue
     }

@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage } from 'node:http'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 import { api } from './api.ts'
+import { directory } from './directory.ts'
 import { repository } from './worker.ts'
 
 type Database = Parameters<typeof repository>[0]
@@ -77,7 +78,8 @@ async function requestBody(req:IncomingMessage) {
 }
 
 export function createLocalServer(db:DatabaseSync, port:number, html:Buffer) {
-  const store = repository(localDatabase(db))
+  const database = localDatabase(db)
+  const store = repository(database)
   return createServer(async (req, res) => {
     try {
       const host = req.headers.host
@@ -91,16 +93,16 @@ export function createLocalServer(db:DatabaseSync, port:number, html:Buffer) {
         })
         return res.end(req.method === 'GET' ? html : undefined)
       }
-      if (path !== '/api/room') return res.writeHead(404).end()
+      if (path !== '/api/room' && path !== '/api/debates') return res.writeHead(404).end()
       const headers = new Headers()
       for (const name of ['origin','content-type','x-room-key','x-room-revision','x-room-live']) {
         const value = req.headers[name]
         if (typeof value === 'string') headers.set(name,value)
       }
-      const request = new Request('http://' + host + path, {
+      const request = new Request('http://' + host + req.url, {
         method:req.method, headers, body:req.method === 'POST' ? await requestBody(req) : undefined,
       })
-      const result = await api(request,store)
+      const result = path === '/api/debates' ? await directory(request,database) : await api(request,store)
       res.writeHead(result.status, Object.fromEntries(result.headers))
       res.end(Buffer.from(await result.arrayBuffer()))
     } catch {

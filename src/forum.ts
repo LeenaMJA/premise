@@ -1,6 +1,8 @@
 // Shared wire format. Private browser keys and moderation records never enter a Room.
 export const kindNames = {point:'Point',agree:'Build on',challenge:'Challenge',question:'Question',bridge:'Bridge'} as const
 export const stanceNames = ['Strongly disagree','Disagree','Unsure','Agree','Strongly agree'] as const
+export const publicTopics = ['Society','Politics','Technology','Ethics','Education','Culture','Environment','Other'] as const
+export type PublicTopic = typeof publicTopics[number]
 export type Kind = keyof typeof kindNames
 export type Post = {
   id:string, name:string, author:string, text:string, parents:string[], kind:Kind,
@@ -14,13 +16,15 @@ export type Post = {
 export type Move = {author:string,from:number,to:number,created:number,revision:number,inspiredBy?:string}
 export type Room = {
   id:string, prompt:string, posts:Post[], host:boolean, locked:boolean, revision:number,
+  visibility?:'public'|'unlisted', topic?:string, listed?:boolean, reported?:boolean,
   members:{author:string,name:string,stance:number,mine:boolean,joinedRevision?:number}[]
   moves?:Move[]
 }
 type Voice = {name:string,stance:number,inspiredBy?:string}
 export type Command =
   | {action:'read',id:string}
-  | {action:'create',prompt:string}
+  | {action:'create',prompt:string,visibility?:'public'|'unlisted',topic?:string}
+  | {action:'reportRoom',id:string}
   | ({action:'stance',id:string} & Voice)
   | ({action:'post',id:string,postId:string,kind:Kind,parents:string[],text:string} & Voice)
   | {action:'remove'|'report',id:string,postId:string}

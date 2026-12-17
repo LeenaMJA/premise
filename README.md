@@ -1,8 +1,19 @@
 # Premise
 
-**[Try the full example](https://premise.chippersundae2.chatgpt.site/#example)** · **[Join live](https://premise.chippersundae2.chatgpt.site/#room/appeals)** · **[At your pace](https://premise.chippersundae2.chatgpt.site/#room/appeals/later)** · [All rooms](https://premise.chippersundae2.chatgpt.site/) · **[Open the private editor](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
+**[Browse public debates](https://premise.chippersundae2.chatgpt.site/#browse)** · **[Try the full example](https://premise.chippersundae2.chatgpt.site/#example)** · **[Join live](https://premise.chippersundae2.chatgpt.site/#room/appeals)** · **[At your pace](https://premise.chippersundae2.chatgpt.site/#room/appeals/later)** · **[Open the private editor](https://leenamja.github.io/premise/)** · [Go to the workspace](https://leenamja.github.io/premise/#editor) · [Scan a QR code](docs/qr.png)
 
 Suppose an algorithm could decide every rent aid application perfectly. Would you still want a human hearing? In **Discussion rooms**, pick a place on the spectrum, watch others change their minds and select a person to read what they wrote. In **Private maps**, test which conclusions depend on accuracy, which rest on dignity and what happens when you reject a premise. Neither tool decides who is right.
+
+## Start or find a public debate
+
+[![Public debates with live counts, search and topic filters](docs/directory.png)](https://premise.chippersundae2.chatgpt.site/#browse)
+
+1. [Browse public debates](https://premise.chippersundae2.chatgpt.site/#browse). Search for a phrase or filter by topic. Sort by **Most live**, **Newest** or **Most joined**. Choose **Live now** to see only debates with active participants.
+2. Choose **Join live** to watch people move or **At your pace** to read and reply when you have time. Both open the same conversation. Even a room with zero live participants can receive a reply.
+3. To host your own, select **Start a debate**. Write a statement people can agree or disagree with in 8–180 characters. Keep **Public** selected, choose a topic and select **Create public debate**. Anyone can now find the room. Choose **Unlisted** instead to share it by link only.
+4. Take a position and choose a nickname, or add your first point. No account is needed. **Copy link** invites someone directly. **Recent rooms** remembers up to 12 community and unlisted rooms on this browser, including ones you host.
+
+The directory refreshes every five seconds while visible. **Live** counts participants who shared a position and had the room open in Live within the last 30 seconds. A departing participant can stay in that count briefly. **Participants** includes people who have left, and **points** counts their contributions that have not been removed. Reading without joining, fictional speakers and additional tabs for the same participant do not increase the live count. At your pace never renews live presence.
 
 ## Start with a guided debate
 
@@ -42,7 +53,7 @@ The spectrum highlights one connection at a time for readability. Use **Previous
 
 ### A 60-second discussion with a friend
 
-1. Choose **Start a room** and write “People denied public aid should always be able to appeal to a person.” Use **Copy link** to invite a friend or open it in a second browser profile.
+1. Choose **Start a debate** and write “People denied public aid should always be able to appeal to a person.” Choose **Unlisted** and **Create unlisted room** for this rehearsal. Use **Copy link** to invite a friend or open it in a second browser profile.
 2. Choose **Add a point**, enter a nickname, pick **Agree** and explain how a review could catch a mistake. The other window updates within a few seconds.
 3. Have your friend select your figure, choose **Reply** and **Challenge**, take **Disagree** and explain why a delay could hurt someone awaiting help.
 4. For this demonstration, suppose the challenge makes you less certain. Select your friend’s figure, choose **This changed my mind** on their challenge, pick **Unsure** and **Save position**. Your friend can watch you move, tap the new line and check the quoted challenge. **View on map** opens that point.
@@ -54,10 +65,11 @@ Each new point responds to the room, to one earlier point through **Build on**, 
 
 ### Visibility, ownership and limits
 
-- Open rooms are public. A custom room has an unlisted random 128-bit link. Anyone who gets the link can join and forward it. Avoid personal or sensitive information.
-- The service stores room statements, posts, connections, current display names, positions, the latest 40 position changes with timestamps, moderation state and browser credential digests. Names are unverified. People with the same nickname have distinct profiles. Renaming updates attribution throughout the room. Removing a point leaves the shared position and movement history intact. Its credit, quotation and line disappear for everyone. Reporting it hides them just for the reporter until the removal threshold is reached. The room origin keeps a random key under `premise.rooms.key.v1` and remembers up to 12 recent unlisted rooms. A different browser or clearing site data loses author and host controls. There is no account recovery.
+- New public debates appear in the directory. Unlisted rooms and all earlier link-only rooms stay out of it. Each community room has a random 128-bit link. Anyone with the link can read and forward it, and can participate while the room is open. Avoid personal or sensitive information.
+- The service stores room statements, posts, connections, current display names, positions, the latest 40 position changes with timestamps, moderation state and browser credential digests. Names are unverified. People with the same nickname have distinct profiles. Renaming updates attribution throughout the room. Removing a point leaves the shared position and movement history intact. Its credit, quotation and line disappear for everyone. Reporting it hides them just for the reporter until the removal threshold is reached. The room origin keeps a random key under `premise.rooms.key.v1` and stores recent rooms locally. A different browser or clearing site data loses author and host controls. There is no account recovery.
 - Live presence stores a room ID, public author ID and expiry separately. Clients stop renewing it on leaving Live or hiding the page. Expired rows stop counting immediately and are pruned on later joins or renewals. This is an approximate activity indicator. The browser stores last-read room IDs and revision numbers for up to 15 discussions in `premise.rooms.read.v1`. If browser storage is blocked, progress lasts only while you have that room open.
-- An author can remove their point. The creator of an unlisted room can also remove points, close the room to new contributions and reopen it. Closing leaves the discussion readable. Reporting hides a point for the reporter. After reports from three distinct browser keys, the service removes its text. Replies stay attached to a placeholder. Changing browser keys can circumvent these basic checks, so counts and reports should be treated as informal.
+- An author can remove their point. Hosts can remove points, close their room to new contributions and reopen it. Closing removes a public listing and leaves the discussion readable. Reopening restores the listing unless three distinct non-host browser keys have used **Report debate**. Those reports permanently remove the listing while preserving access by link.
+- Reporting a point hides it for the reporter. After reports from three distinct browser keys, the service removes its text. Replies stay attached to a placeholder. Changing browser keys can circumvent these basic checks, so counts and reports should be treated as informal.
 - The server validates post length, references, permissions and position. Each room supports 400 participant keys and 180 participant posts including removed points. Posts from the same participant have a two-second cooldown. Fixed-window write limits use a hashed network address when available or a browser digest otherwise. Expired counters are pruned on subsequent writes.
 - The shared service and the private editor are separate origins. Discussion connections capture what people wrote. They never assign truth values or change the private editor’s propagation rules.
 
@@ -228,6 +240,10 @@ Files are limited to 16 MiB, 150 statements and 300 arguments. IDs are unique ac
 ## Architecture and tradeoffs
 
 The `#example` route builds each step from the canonical fictional points in `src/forum.ts` and explicit move records in `src/example-debate.ts`. `src/ExampleTour.tsx` reuses the spectrum and speaker dialogs. The practice session uses the same map, list and writing controls as a shared room, with `src/practice.ts` applying changes to in-memory snapshots. The example bypasses room polling, API writes and recent-room storage. A page refresh discards practice edits. The separate private argument editor retains its own local persistence. Tests in `tests/example-debate.test.ts` and `tests/practice.test.ts` check rewinding, credit, valid references, local edits and isolation.
+
+The lobby and `#browse` share `src/DebateDirectory.tsx`. The Worker and the local server both route `GET /api/debates` to `server/directory.ts`. It validates `q`, `topic`, `live=1`, `sort` and `page` and returns up to nine public summaries with a total. A single query combines three built-in debates, community listings and unexpired presence counts. Visitors get statements, room IDs, topics, creation time, source and totals. The response omits participant identities, posts and ownership records.
+
+Migration `0002_public_debates` adds nullable `listing` and indexed `listed_at` columns. Existing link-only rooms remain unlisted. A public room and its summary change in the same conditional write. Closing or delisting clears both fields. This avoids loading every conversation to render a page. Substring search and live ranking still scan matching listings, a tradeoff for a small directory. `tests/directory.test.ts` and `tests/public-rooms.test.ts` exercise visibility, legacy data, active counts, search, ordering, pagination, moderation and stale writes.
 
 For shared rooms, `src/use-discussion.ts` and `src/room-client.ts` use short polling. While visible, Live checks every 1.4 seconds on Spectrum and every 2.8 seconds on Map and List. Network latency can add delay. This works with the existing HTTP Worker. At your pace sets no polling timer. Changing modes cancels the outstanding request. A stale snapshot can never replace a newer revision. Unchanged revisions return no body.
 

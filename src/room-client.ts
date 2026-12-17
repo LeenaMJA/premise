@@ -14,16 +14,17 @@ function getDevice(){
 const device=getDevice()
 export const temporary=device.temporary
 
+type Recent=Pick<Room,'id'|'prompt'|'visibility'>&{host?:boolean}
 export function recent() {
   try {
     const parsed:unknown=JSON.parse(localStorage.getItem('premise.rooms.recent')||'[]')
-    if(Array.isArray(parsed)) return parsed.filter((v):v is {id:string,prompt:string}=>v&&typeof v.id==='string'&&/^[a-f0-9]{32}$/.test(v.id)&&typeof v.prompt==='string').slice(0,12)
+    if(Array.isArray(parsed)) return parsed.filter((v):v is Recent=>v&&typeof v.id==='string'&&/^[a-f0-9]{32}$/.test(v.id)&&typeof v.prompt==='string').slice(0,12)
   }catch { /* optional history */ }
   return []
 }
-export function remember({id,prompt}:Room) {
+export function remember({id,prompt,visibility,host}:Room) {
   if(!/^[a-f0-9]{32}$/.test(id))return
-  try {localStorage.setItem('premise.rooms.recent',JSON.stringify([{id,prompt},...recent().filter(r=>r.id!==id)].slice(0,12)))}catch{ /* session only */ }
+  try {localStorage.setItem('premise.rooms.recent',JSON.stringify([{id,prompt,visibility,host},...recent().filter(r=>r.id!==id)].slice(0,12)))}catch{ /* session only */ }
 }
 type Check={revision:number,live?:'1'|'join',signal?:AbortSignal}
 

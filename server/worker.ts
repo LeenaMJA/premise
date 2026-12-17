@@ -1,4 +1,5 @@
 import {api,type Repository} from './api.ts'
+import {directory,listingFor} from './directory.ts'
 declare const SITE_HTML:string
 
 interface Statement {
@@ -6,7 +7,7 @@ interface Statement {
   first<T>():Promise<T|null>
   run():Promise<{meta:{changes:number}}>
 }
-interface Database {
+export interface Database {
   prepare(sql:string):Statement
   batch(statements:Statement[]):Promise<{meta:{changes:number}}[]>
 }
@@ -18,9 +19,14 @@ export function repository(db:Database):Repository {
   return {
     read:id=>db.prepare('SELECT revision, body FROM rooms WHERE id = ?').bind(id).first(),
     async write(id,expected,body){
+      // A listing must appear or disappear with the exact revision that
+      // opened, closed or delisted it. Stale writers cannot update it alone.
+      const {published,listing}=listingFor(id,body)
       const update=expected===0
-        ? db.prepare('INSERT OR IGNORE INTO rooms(id,revision,body) VALUES (?,1,?)').bind(id,body)
-        : db.prepare('UPDATE rooms SET revision=revision+1,body=? WHERE id=? AND revision=?').bind(body,id,expected)
+        ? db.prepare('INSERT OR IGNORE INTO rooms(id,revision,body,listed_at,listing) VALUES (?,1,?,?,?)')
+            .bind(id,body,published,listing)
+        : db.prepare('UPDATE rooms SET revision=revision+1,body=?,listed_at=?,listing=? WHERE id=? AND revision=?')
+            .bind(body,published,listing,id,expected)
       return (await update.run()).meta.changes===1
     },
     async permit(key,max,expires,now) {
@@ -56,6 +62,7 @@ export function repository(db:Database):Repository {
 export default {
   async fetch(request:Request,env:{DB:Database}) {
     const {pathname}=new URL(request.url)
+    if(pathname==='/api/debates') return directory(request,env.DB)
     if(pathname==='/api/room') return api(request,repository(env.DB))
     if(pathname!=='/' && pathname!=='/index.html') return new Response('Not found',{status:404})
     if(!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405})

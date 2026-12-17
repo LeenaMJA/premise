@@ -1,7 +1,7 @@
 import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleHelp, Copy, Flag, GitMerge, Globe2, Link2,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleHelp, Copy, Flag, GitMerge, Globe2, History, Link2, Compass,
   BookOpen, GraduationCap, RotateCcw, List, LockKeyhole, MessageCircle, MessageCircleQuestion, MessagesSquare, Moon, Network,
   PencilLine, Plus, RefreshCw, Reply, Send, Split, Sun, Trash2, UnlockKeyhole, Users, X,
 } from 'lucide-react'
@@ -9,7 +9,7 @@ import {ExampleTour} from './ExampleTour.tsx'
 import {exampleRoom} from './example-debate.ts'
 import {practiceUpdate} from './practice.ts'
 import {Brand} from './Brand.tsx'
-import {Illustration,exampleScene} from './Illustration.tsx'
+import {DebateDirectory,NewDebate,RecentRooms} from './DebateDirectory.tsx'
 import {Dialog} from './RoomDialog.tsx'
 import {CreditPicker} from './CreditPicker.tsx'
 import {CreditAction,InfluenceDetail,SourceButton} from './Influence.tsx'
@@ -19,7 +19,7 @@ import {examplesFor} from './positions.ts'
 import {Person} from './Person.tsx'
 import {ConversationGraph} from './ConversationGraph.tsx'
 import {anotherView,kindNames,stanceNames,featuredRooms,type Post,type Room,type Command,type Kind} from './forum.ts'
-import {recent,remember,send,temporary} from './room-client.ts'
+import {send,temporary} from './room-client.ts'
 import {readRoute,roomHash} from './room-activity.ts'
 import {DiscussionPace,JoinDebate} from './DiscussionPace.tsx'
 import {useDiscussion} from './use-discussion.ts'
@@ -30,6 +30,7 @@ import './live-spectrum.css'
 import './influence.css'
 import './example-tour.css'
 import './discussion-pace.css'
+import './directory.css'
 
 const icons={point:MessageCircle,agree:Plus,question:MessageCircleQuestion,challenge:Split,bridge:GitMerge}
 const hints={
@@ -44,56 +45,19 @@ const message=(error:unknown)=>error instanceof Error?error.message:'Something w
 const short=(text:string,n=100)=>text.length>n?text.slice(0,n-1)+'…':text
 const featured=(id:string)=>featuredRooms.find(r=>r.id===id)
 const count=(n:number,what:string)=>n+' '+what+(n===1?'':'s')
-const stats=(room:Room)=>count(room.members.length,'participant')+' · '+count(room.posts.filter(p=>!p.starter&&!p.removed).length,'point')
 const stamp=(p:Post)=>p.starter?'Example':new Date(p.created).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 
-function NewRoom({close}:{close:()=>void}){
-  const [prompt,setPrompt]=useState('')
-  const [error,fail]=useState('')
-  const [busy,wait]=useState(false)
-  return <Dialog title="Start a room" close={close} busy={busy}>
-    <form onSubmit={async e=>{
-      e.preventDefault()
-      wait(true)
-      try {
-        const room=await send({action:'create',prompt})
-        remember(room)
-        location.hash='room/'+room.id
-        close()
-      }catch(err){fail(message(err));wait(false)}
-    }}>
-      <label>What should people take a position on?
-        <textarea required minLength={8} maxLength={180} rows={3} value={prompt} onChange={e=>setPrompt(e.target.value)}
-          placeholder="Universities should stop using grades in first year."/>
-      </label>
-      <p>Write a statement that people can agree or disagree with.</p>
-      <div className="room-notice"><Link2 size={19}/><p><b>Unlisted.</b> Anyone with the link can read and write. This browser keeps your host controls, including closing the room and removing points.</p></div>
-      {error&&<p role="alert">{error}</p>}
-      <button className="rose-action" disabled={busy||prompt.trim().length<8}>{busy?'Creating…':'Create room'}<ArrowRight size={17}/></button>
-    </form>
-  </Dialog>
-}
-
-function Lobby({create}:{create:()=>void}){
-  const [rooms,setRooms]=useState<Record<string,Room>>({})
-  const history=recent()
-  useEffect(()=>{
-    let mounted=true
-    for(const item of featuredRooms)send({action:'read',id:item.id}).then(room=>{
-      if(mounted)setRooms(prev=>({...prev,[item.id]:room}))
-    }).catch(()=>{})
-    return ()=>{mounted=false}
-  },[])
+function Lobby({create,browse}:{create:()=>void,browse:boolean}){
   return <main className="lobby">
-    <section className="lobby-cover">
+    {!browse&&<section className="lobby-cover">
       <div className="forum-width cover-text">
         <div>
           <div className="eyebrow"><MessagesSquare size={18}/> Discussion rooms</div>
-          <h1>Where do you <em>stand?</em></h1>
-          <p>Follow five speakers through a debate, then take a position of your own. Join others live or reply whenever you like.</p>
+          <h1>Where do you stand?</h1>
+          <p>Find a public debate or bring your own question. Watch people change their minds and see which argument moved them.</p>
           <div className="lobby-actions">
-            <a className="rose-action" href="#example"><BookOpen size={18}/>Try the full example</a>
-            <button className="plain-action" onClick={create}><Plus size={18}/>Start a room</button>
+            <a className="rose-action" href="#browse"><Compass size={18}/>Browse debates</a>
+            <button className="plain-action" onClick={create}><Plus size={18}/>Start a debate</button>
           </div>
         </div>
         <div className="lobby-debate">
@@ -101,25 +65,8 @@ function Lobby({create}:{create:()=>void}){
           <div className="lobby-join"><span>Continue with real people</span><JoinDebate/></div>
         </div>
       </div>
-    </section>
-    <section className="forum-width lobby-grid">
-      <h2>Open discussions</h2>
-      <div className="room-cards">
-        {featuredRooms.map(item=><a className="room-card" key={item.id} href={'#room/'+item.id}>
-          <span className="scene-cover"><Illustration scene={exampleScene(item.id)}/></span>
-          <div className="room-body">
-            <span className="eyebrow">{item.topic}</span>
-            <h3>{rooms[item.id]?.prompt??item.prompt}</h3>
-            <span className="room-count"><Users size={16}/>{rooms[item.id]?stats(rooms[item.id]):'Public room'}</span>
-            <b>Join discussion <ArrowRight size={18}/></b>
-          </div>
-        </a>)}
-      </div>
-      {!!history.length&&<section className="recents"><h2>Recently visited</h2><p>Unlisted rooms you’ve opened in this browser</p>
-        {history.map(r=><a key={r.id} href={'#room/'+r.id}><Link2 size={18}/>{r.prompt}<ArrowRight size={18}/></a>)}
-      </section>}
-      <p className="lobby-note"><Globe2 size={18}/> Open discussions are public. Points marked “Example” illustrate the debate and never count as participants.</p>
-    </section>
+    </section>}
+    <DebateDirectory full={browse} create={create}/>
   </main>
 }
 
@@ -209,7 +156,7 @@ function ComposeDialog({room,later,config,close,submit}:{room:Room,later:boolean
           <small>{text.length} / 600</small>
         </label>
       </>}
-      {practice?<p>Only you can see your practice changes. Leaving or reloading clears them.</p>:<p>{featured(room.id)?'Anyone can see this.':'Everyone with the link can see this.'} Your name, positions and replies stay in the room. {!later&&'Live participants can see when you’re here. '}Avoid personal information.</p>}
+      {practice?<p>Only you can see your practice changes. Leaving or reloading clears them.</p>:<p>{room.visibility==='public'?'Anyone can see this.':'Everyone with the link can see this.'} Your name, positions and replies stay in the room. {!later&&'Live participants can see when you’re here. '}Avoid personal information.</p>}
       {error&&<p role="alert">{error}</p>}
       <button className="rose-action" disabled={busy||needMove||room.locked||!name.trim()||position===undefined||(!stanceOnly&&!text.trim())||(kind==='bridge'&&!second)}>
         {busy?'Saving…':room.locked?'Room closed':stanceOnly?'Save position':target?'Post reply':'Post point'} <Send size={16}/>
@@ -296,7 +243,7 @@ function Thread({id,later}:{id:string,later:boolean}) {
   }
 
   const warning=error&&<div className="sync-error" role="alert">{error}<button className="plain-action" onClick={refresh}><RefreshCw size={16}/>Retry</button></div>
-  if(!room)return <main className="waiting"><a href="#home"><ArrowLeft size={16}/> All rooms</a>{warning||<p role="status">Opening discussion…</p>}</main>
+  if(!room)return <main className="waiting"><a href="#browse"><ArrowLeft size={16}/> All debates</a>{warning||<p role="status">Opening discussion…</p>}</main>
   function switchExample(guided:boolean){
     guide(guided)
     filterBy('')
@@ -349,6 +296,8 @@ function Thread({id,later}:{id:string,later:boolean}) {
     if(list)requestAnimationFrame(()=>document.getElementById('point-'+alternative.id)?.scrollIntoView({block:'nearest'}))
   }
   const starter=featured(id)
+  const isPublic=room.visibility==='public'||!!starter
+  const community=isPublic&&!starter
   const ask=(action:Approval)=>{inform('');confirm(action)}
   const startReply=(target:Post,bridge=false)=>{if(!locked&&!target.removed)compose({target,bridge})}
   const openReply=(key:string)=>{
@@ -362,21 +311,30 @@ function Thread({id,later}:{id:string,later:boolean}) {
   return <main className={practice?'thread practice':'thread'}>
     <div className="room-head">
       <div className="thread-info">
-        <a href="#home" aria-label="All rooms"><ArrowLeft size={16}/>All rooms</a>
+        <a href="#browse"><ArrowLeft size={16}/>All debates</a>
         {practice?<div className="practice-actions">
           <button onClick={()=>switchExample(true)}><BookOpen size={16}/>Replay guide</button>
           <button onClick={()=>reset(true)}><RotateCcw size={15}/>Reset example</button>
         </div>:<>
-        <span>{starter?<Globe2 size={15}/>:<Link2 size={15}/>}{starter?'Public':'Unlisted'}{host?' · Host':''}</span>
+        <span>{isPublic?<Globe2 size={15}/>:<Link2 size={15}/>}{isPublic?'Public':'Unlisted'}{host?' · Host':''}</span>
         <button onClick={()=>people(true)}><Users size={16}/>{count(members.length,'participant')}</button>
         <div className="thread-tools">
           {host&&<button className="plain-action" onClick={()=>ask({
-            title:locked?'Reopen room':'Close room',body:locked?'People with the link can participate again.':'Everyone can still read. New points and position changes will pause until you reopen the room.',
+            title:locked?'Reopen room':'Close room',body:locked?
+              community?'People can participate again. The debate returns to the public directory unless it was removed after reports.':'People with the link can participate again.':
+              (community?'This debate will leave the public directory. ':'')+'Anyone with the link can still read. Replies and moves will pause until you reopen the room.',
             cmd:{action:'lock',id,locked:!locked}})}>{locked?<UnlockKeyhole size={16}/>:<LockKeyhole size={16}/>}{locked?'Reopen':'Close room'}</button>}
           {id==='appeals'&&<a className="back-to-guide" href="#example"><BookOpen size={16}/>Guide</a>}
           <CopyInvite room={room} later={later}/>
         </div></>}
       </div>
+      {community&&<div className="public-note">
+        <span>{room.topic} · {locked?'Closed to replies':room.listed?'Listed in Public debates':'Removed from the directory after reports'}</span>
+        {!host&&(room.reported?<span role="status">Reported</span>:room.listed&&<button onClick={()=>ask({
+          title:'Report debate',body:'Report spam, harassment or personal information in this statement. Three separate reports remove the debate from public browsing. People who have the link can still visit.',
+          cmd:{action:'reportRoom',id}
+        })}><Flag size={15}/>Report debate</button>)}
+      </div>}
       {practice&&<div className="practice-note">
         <span><GraduationCap size={19}/><strong>Private practice</strong></span>
         <p>Your edits stay private and clear when you leave or reload.</p>
@@ -502,24 +460,26 @@ function Thread({id,later}:{id:string,later:boolean}) {
 }
 
 function App(){
-  const route=()=>readRoute(location.hash)
-  const [{id,later},go]=useState(route)
+  const route=()=>({...readRoute(location.hash),browse:location.hash==='#browse'})
+  const [{id,later,browse},go]=useState(route)
   const [dark,theme]=useState(()=>{try{return localStorage.getItem('premise.theme')==='dark'}catch{return false}})
-  const [modal,set]=useState<'new'|'help'|null>(null)
+  const [modal,set]=useState<'new'|'help'|'history'|null>(null)
   const view=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const change=()=>{
       const next=route()
       go(next)
       set(null)
-      if(id!==next.id){
+      if(id!==next.id||browse!==next.browse){
         view.current?.scrollTo(0,0)
-        document.title='Premise · Discussion rooms'
       }
     }
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
-  },[id])
+  },[id,browse])
+  useEffect(()=>{
+    if(!id)document.title=browse?'Public debates · Premise':'Premise · Discussion rooms'
+  },[id,browse])
   useEffect(()=>{
     document.documentElement.dataset.theme=dark?'dark':'light'
     try{localStorage.setItem('premise.theme',dark?'dark':'light')}catch{ /* optional */ }
@@ -527,13 +487,16 @@ function App(){
   return <div className={'forum'+(id?' reading':'')} ref={view}>
     <header className="forum-top"><div className="forum-width">
       <Brand/>
+      {!id&&<button className="browse-history" aria-label="Recent rooms" title="Recent rooms" onClick={()=>set('history')}><History size={18}/><span>Recent rooms</span></button>}
+      {browse&&<a className="directory-guide" href="#example" aria-label="Try the full example"><BookOpen size={17}/><span>Guided example</span></a>}
       <a className="to-maps" href={privateMaps}>Private maps <ArrowUpRight size={16}/></a>
       <button className="round" aria-label="How it works" title="How it works" onClick={()=>set('help')}><CircleHelp size={20}/></button>
       <button className="round" aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>theme(!dark)}>{dark?<Sun size={20}/>:<Moon size={20}/>}</button>
     </div></header>
     {temporary&&id!==exampleRoom.id&&<div className="sync-error">This browser blocks storage. You’ll lose author and host controls when you reload.</div>}
-    {id?<Thread key={id} id={id} later={later}/>:<Lobby create={()=>set('new')}/>}
-    {modal==='new'&&<NewRoom close={()=>set(null)}/>}
+    {id?<Thread key={id} id={id} later={later}/>:<Lobby browse={browse} create={()=>set('new')}/>}
+    {modal==='history'&&<RecentRooms close={()=>set(null)}/>}
+    {modal==='new'&&<NewDebate close={()=>set(null)}/>}
     {modal==='help'&&id===exampleRoom.id&&<Dialog title="Join the example debate" close={()=>set(null)}>
       <div className="dialog-copy">
         <p>Use Next step to see how the discussion unfolds. Select a speaker or a connection to read the argument behind a move.</p>
@@ -546,6 +509,9 @@ function App(){
     {modal==='help'&&id!==exampleRoom.id&&<Dialog title="How discussion rooms work" close={()=>set(null)}>
       <div className="dialog-copy">
         <a className="help-example" href="#example"><BookOpen size={17}/>Try the full example</a>
+        <h3>Find people to debate with</h3>
+        <p>Browse public debates by topic or search the statement. Live now shows rooms with active participants. You can still leave a reply when nobody is live.</p>
+        <p>Start a public debate so anyone can find it, or choose Unlisted to share a link yourself. Closing a room pauses contributions and removes its listing. Find rooms you hosted in Recent rooms on this browser.</p>
         <h3>One conversation, two speeds</h3>
         <p>Live checks for moves every few seconds. A green dot marks a participant active in Live within 30 seconds. At your pace waits for you to check for updates, save an edit or reopen the room. Either way, your points and position stay in the same discussion.</p>
         <p>Catch up lists other people’s new contributions and moves in this browser. Replay a move, follow a credit, or reply. Mark as read clears the list for this room.</p>
@@ -558,7 +524,7 @@ function App(){
         <h3>Know who can read it</h3>
         <p>Open discussions are public. Unlisted rooms are accessible to anyone with the link. Nicknames, positions, points and the last 40 position changes are shared in the room. Replay shows up to five recent moves. Examples are fictional. Private maps stay in your browser.</p>
         <h3>Keep it respectful</h3>
-        <p>Select a point to report it or remove your own. Three separate browser reports remove the text for everyone. The creator of an unlisted room can remove points and close or reopen the room. Browser data holds these controls. Clearing it or switching devices loses them.</p>
+        <p>Select a point to report it or remove your own. Three separate browser reports remove the text for everyone. Hosts can remove points and close or reopen their rooms. Use Report debate for abusive public statements. Browser data holds these controls. Clearing it or switching devices loses them.</p>
       </div>
     </Dialog>}
   </div>
